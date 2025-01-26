@@ -3,11 +3,13 @@ use std::{
     hash::{Hash, Hasher},
 };
 
-#[derive(Debug, Clone)]
+use serde::{Deserialize, Serialize};
+use sqlx::{prelude::FromRow, sqlite::SqliteRow, Row};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Content {
     Text(String),
     Checkboxes(Checkboxes),
-    Image(Image),
 }
 
 impl Default for Content {
@@ -16,7 +18,7 @@ impl Default for Content {
     }
 }
 
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct Checkboxes {
     todo: Vec<String>,
     done: Vec<String>,
@@ -71,28 +73,40 @@ impl Checkboxes {
     }
 }
 
-#[derive(Default, Debug, Clone)]
-pub struct Image {
-    name: String,
-}
-
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct Todo {
-    id: usize,
+    id: u32,
     title: String,
     content: Content,
     archived: bool,
-    labels: Vec<String>,
 }
 
+impl FromRow<'_, SqliteRow> for Todo {
+    fn from_row(row: &SqliteRow) -> sqlx::Result<Self> {
+        let id = row.try_get("id")?;
+        let title = row.try_get("title")?;
+        let kind = row.try_get("kind")?;
+        let archived = row.try_get("archived")?;
+        let content = match kind {
+            "Text" => Content::Text(row.try_get::<&str, &str>("content")?.to_owned()),
+            "Checkboxes" => Content::Checkboxes(Checkboxes::default()),
+            _ => unreachable!("kind {kind} not supported"),
+        };
+        Ok(Self {
+            id,
+            title,
+            content,
+            archived,
+        })
+    }
+}
 impl Todo {
-    pub fn new_text(title: String, content: String, labels: Vec<String>) -> Self {
+    pub fn new_text(title: String, content: String) -> Self {
         Self {
             id: 0,
             title,
             content: Content::Text(content),
             archived: false,
-            labels,
         }
     }
 }
@@ -111,48 +125,34 @@ impl PartialEq for Todo {
 
 impl Eq for Todo {}
 
-#[derive(Default, Debug)]
+#[derive(Default, Debug, Serialize, Deserialize)]
 pub struct Todos {
-    id: usize,
-    todos: HashMap<usize, Todo>,
-    labels: HashMap<String, Vec<usize>>,
+    id: u32,
+    todos: HashMap<u32, Todo>,
+    labels: HashMap<String, Vec<u32>>,
 }
 
 impl Todos {
     pub fn push(&mut self, mut todo: Todo) {
         self.id += 1;
         todo.id = self.id;
-        for label in todo.labels.iter() {
-            self.labels
-                .entry(label.to_string())
-                .and_modify(|ids| ids.push(self.id))
-                .or_insert(vec![self.id]);
-        }
         self.todos.insert(self.id, todo);
     }
 
-    pub fn toggle_archive(&mut self, id: usize) {
+    pub fn toggle_archive(&mut self, id: u32) {
         self.todos
             .entry(id)
             .and_modify(|todo| todo.archived = !todo.archived);
     }
 
-    pub fn delete(&mut self, id: usize) {
+    pub fn delete(&mut self, id: u32) {
         self.todos.remove(&id);
-    }
-
-    pub fn search_label(&self, label: &str) -> HashSet<&Todo> {
-        self.todos
-            .values()
-            .filter(|todo| todo.labels.contains(&label.to_string()))
-            .collect()
     }
 
     fn search_content(&self, key: &str) -> HashSet<&Todo> {
         self.todos
             .values()
             .filter(|todo| match &todo.content {
-                Content::Image(image) => image.name.contains(key),
                 Content::Text(text) => text.contains(key),
                 Content::Checkboxes(checkboxes) => checkboxes.contains(key),
             })
@@ -167,9 +167,75 @@ impl Todos {
     }
 
     pub fn search(&self, key: &str) -> HashSet<&Todo> {
-        let mut result = self.search_label(key);
-        result.extend(&self.search_title(key));
+        let mut result = self.search_title(key);
         result.extend(&self.search_content(key));
         result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_create_todos() {
+        let mut todos = Todos::default();
+        let td1 = Todo::new_text("Title1".to_string(), "line1\nline2".to_string());
+        let td2 = Todo::new_text("Title2".to_string(), "line1\nline2".to_string());
+        let td3 = Todo::new_text("Title3".to_string(), "cool".to_string());
+        let td4 = Todo::new_text("cool".to_string(), "line1\nline2".to_string());
+        let td5 = Todo::new_text("cool".to_string(), "line1\nline2".to_string());
+
+        todos.push(td1);
+        todos.push(td2);
+        todos.push(td3);
+        todos.push(td4);
+        todos.push(td5);
+
+        assert_eq!(todos.todos.len(), 5);
+    }
+
+    #[test]
+    fn test_toggle_archive() {
+        let mut todos = Todos::default();
+        let td1 = Todo::new_text("Title1".to_string(), "line1\nline2".to_string());
+        let td2 = Todo::new_text("Title2".to_string(), "line1\nline2".to_string());
+
+        todos.push(td1);
+        todos.push(td2);
+
+        todos.toggle_archive(1); // Assuming IDs start at 1
+        let archived = todos.todos.get(&1).unwrap().archived;
+
+        assert!(archived, "Todo 1 should be archived");
+    }
+
+    #[test]
+    fn test_delete_todo() {
+        let mut todos = Todos::default();
+        let td1 = Todo::new_text("Title1".to_string(), "line1\nline2".to_string());
+        let td2 = Todo::new_text("Title2".to_string(), "line1\nline2".to_string());
+
+        todos.push(td1);
+        todos.push(td2);
+
+        todos.delete(1); // Assuming IDs start at 1
+        assert_eq!(todos.todos.len(), 1);
+        assert!(!todos.todos.contains_key(&1), "Todo 1 should be deleted");
+    }
+
+    #[test]
+    fn test_search_todos() {
+        let mut todos = Todos::default();
+        let td1 = Todo::new_text("Title1".to_string(), "line1\nline2".to_string());
+        let td2 = Todo::new_text("cool".to_string(), "line1\nline2".to_string());
+        let td3 = Todo::new_text("Title3".to_string(), "cool".to_string());
+
+        todos.push(td1);
+        todos.push(td2);
+        todos.push(td3);
+
+        let results = todos.search("cool");
+        assert_eq!(results.len(), 2);
     }
 }

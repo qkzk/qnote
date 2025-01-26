@@ -1,9 +1,18 @@
-# Labels
+# TODO 
 
-td1: [abc, def]
-td2: [def]
-td3: [abc]
+## Endpoints matching actions 
 
-hashmap
-abc: [td1, td3]
-def: [td1, td2]
+### General 
+- toggle archived
+- edit text
+- search
+
+### Checkboxes 
+- new 
+- insert item 
+- remove item 
+- set done 
+- set todo 
+
+
+## Pagination
