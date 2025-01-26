@@ -1,0 +1,17 @@
+[package]
+name = "qnote"
+authors = ["Quentin Konieczko <qu3nt1n@gmail.com>"]
+version = "0.1.0"
+edition = "2021"
+description = "QNote: a simple note taking application."
+default-run = "qnote"
+
+[[bin]]
+name = "qnote"
+path = "src/main.rs"
+
+[lib]
+name = "qnote"
+path = "src/lib.rs"
+
+[dependencies]
