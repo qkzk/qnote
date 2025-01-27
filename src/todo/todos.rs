@@ -18,6 +18,23 @@ impl Default for Content {
     }
 }
 
+impl From<Option<String>> for Content {
+    fn from(s: Option<String>) -> Self {
+        let Some(s) = s else {
+            return Self::default();
+        };
+        let Some((_, content)) = s.split_once(':') else {
+            return Self::default();
+        };
+        let content = content.strip_suffix("\"}").unwrap().to_string();
+        if s.starts_with("{\"Text}") {
+            Self::Text(content)
+        } else {
+            Self::Checkboxes(Checkboxes::default())
+        }
+    }
+}
+
 #[derive(Default, Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct Checkboxes {
     todo: Vec<String>,
@@ -75,10 +92,10 @@ impl Checkboxes {
 
 #[derive(Default, Debug, Clone, Serialize, Deserialize)]
 pub struct Todo {
-    id: u32,
-    title: String,
-    content: Content,
-    archived: bool,
+    pub id: i64,
+    pub title: String,
+    pub content: Content,
+    pub archived: bool,
 }
 
 impl FromRow<'_, SqliteRow> for Todo {
@@ -127,9 +144,9 @@ impl Eq for Todo {}
 
 #[derive(Default, Debug, Serialize, Deserialize)]
 pub struct Todos {
-    id: u32,
-    todos: HashMap<u32, Todo>,
-    labels: HashMap<String, Vec<u32>>,
+    id: i64,
+    todos: HashMap<i64, Todo>,
+    labels: HashMap<String, Vec<i64>>,
 }
 
 impl Todos {
@@ -139,13 +156,13 @@ impl Todos {
         self.todos.insert(self.id, todo);
     }
 
-    pub fn toggle_archive(&mut self, id: u32) {
+    pub fn toggle_archive(&mut self, id: i64) {
         self.todos
             .entry(id)
             .and_modify(|todo| todo.archived = !todo.archived);
     }
 
-    pub fn delete(&mut self, id: u32) {
+    pub fn delete(&mut self, id: i64) {
         self.todos.remove(&id);
     }
 

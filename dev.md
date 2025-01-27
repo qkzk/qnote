@@ -4,9 +4,6 @@
 
 ### General 
 
-- toggle archived
-- edit text
-- search
 
 ### Checkboxes 
 - new 

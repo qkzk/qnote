@@ -9,7 +9,7 @@ use axum::{
 };
 use dotenv::dotenv;
 use serde::Deserialize;
-use sqlx::{query, query_as, sqlite::SqlitePool};
+use sqlx::{query, query_as, sqlite::SqlitePool, QueryBuilder};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::todo;
@@ -46,6 +46,8 @@ pub async fn serve() {
         .route("/post_text", post(post_text))
         .route("/delete_todo/{id}", delete(delete_todo))
         .route("/toggle_archived/{id}", patch(toggle_archived))
+        .route("/update_text/{id}", patch(update_text))
+        .route("/search/{key}", get(search))
         .with_state(shared_pool);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:6000")
@@ -134,11 +136,71 @@ async fn toggle_archived(
     )
     .execute(&*pool)
     .await;
-    tracing::info!("update_result: {result:?}");
+    tracing::info!("toggle_archived: {result:?}");
 
     match result {
         Ok(update_result) if update_result.rows_affected() > 0 => Ok(StatusCode::NO_CONTENT), // 204 No Content
         Ok(_) => Err(StatusCode::NOT_FOUND), // 404 Not Found if no rows affected
         Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500 Internal Server Error
+    }
+}
+
+async fn update_text(
+    State(pool): State<Arc<SqlitePool>>,
+    Path(id): Path<u32>,
+    Json(payload): Json<CreateTextTodo>,
+) -> Result<StatusCode, StatusCode> {
+    tracing::info!("update_text: id {id}");
+
+    let result = query!(
+        r#"
+        UPDATE todos
+        SET content = ?,
+            title = ?
+        WHERE id=?
+        "#,
+        payload.content,
+        payload.title,
+        id,
+    )
+    .execute(&*pool)
+    .await;
+    tracing::info!("update_text: {result:?}");
+
+    match result {
+        Ok(update_result) if update_result.rows_affected() > 0 => Ok(StatusCode::NO_CONTENT), // 204 No Content
+        Ok(_) => Err(StatusCode::NOT_FOUND), // 404 Not Found if no rows affected
+        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500 Internal Server Error
+    }
+}
+
+async fn search(
+    State(pool): State<Arc<SqlitePool>>,
+    Path(key): Path<String>,
+) -> Result<Json<Vec<todo::Todo>>, StatusCode> {
+    tracing::info!("search");
+    let search_pattern = format!("%{key}%");
+
+    let mut query_builder = QueryBuilder::new(
+        r#"
+    SELECT id, title, kind, content, archived
+    FROM todos
+    WHERE
+    "#,
+    );
+
+    query_builder
+        .push("title LIKE ")
+        .push_bind(search_pattern.clone());
+    query_builder
+        .push(" OR content LIKE ")
+        .push_bind(search_pattern);
+
+    let query = query_builder.build_query_as::<todo::Todo>();
+    let todos = query.fetch_all(&*pool).await;
+    tracing::info!("search: {todos:#?}");
+    match todos {
+        Ok(todos) => Ok(Json(todos)),
+        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
     }
 }
