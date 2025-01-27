@@ -4,7 +4,6 @@
 
 ### General 
 
-- delete
 - toggle archived
 - edit text
 - search

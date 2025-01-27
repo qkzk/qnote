@@ -4,7 +4,7 @@ use axum::{
     extract::{Path, State},
     http::StatusCode,
     response::Json,
-    routing::{delete, get, post},
+    routing::{delete, get, patch, post},
     Router,
 };
 use dotenv::dotenv;
@@ -45,6 +45,7 @@ pub async fn serve() {
         .route("/get_todos", get(get_todos))
         .route("/post_text", post(post_text))
         .route("/delete_todo/{id}", delete(delete_todo))
+        .route("/toggle_archived/{id}", patch(toggle_archived))
         .with_state(shared_pool);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:6000")
@@ -112,6 +113,31 @@ async fn delete_todo(
 
     match result {
         Ok(delete_result) if delete_result.rows_affected() > 0 => Ok(StatusCode::NO_CONTENT), // 204 No Content
+        Ok(_) => Err(StatusCode::NOT_FOUND), // 404 Not Found if no rows affected
+        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500 Internal Server Error
+    }
+}
+
+async fn toggle_archived(
+    State(pool): State<Arc<SqlitePool>>,
+    Path(id): Path<u32>,
+) -> Result<StatusCode, StatusCode> {
+    tracing::info!("toggle_archived: id {id}");
+
+    let result = query!(
+        r#"
+        UPDATE todos
+        SET archived = 1 - archived
+        WHERE id=?
+        "#,
+        id,
+    )
+    .execute(&*pool)
+    .await;
+    tracing::info!("update_result: {result:?}");
+
+    match result {
+        Ok(update_result) if update_result.rows_affected() > 0 => Ok(StatusCode::NO_CONTENT), // 204 No Content
         Ok(_) => Err(StatusCode::NOT_FOUND), // 404 Not Found if no rows affected
         Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500 Internal Server Error
     }
