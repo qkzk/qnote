@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
 use axum::{
-    extract::State,
+    extract::{Path, State},
     http::StatusCode,
     response::Json,
-    routing::{get, post},
+    routing::{delete, get, post},
     Router,
 };
 use dotenv::dotenv;
@@ -44,6 +44,7 @@ pub async fn serve() {
     let app = Router::new()
         .route("/get_todos", get(get_todos))
         .route("/post_text", post(post_text))
+        .route("/delete_todo/{id}", delete(delete_todo))
         .with_state(shared_pool);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:6000")
@@ -89,5 +90,29 @@ async fn post_text(
     match result {
         Ok(_) => Ok(StatusCode::CREATED),                 // 201
         Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500
+    }
+}
+
+async fn delete_todo(
+    State(pool): State<Arc<SqlitePool>>,
+    Path(id): Path<u32>,
+) -> Result<StatusCode, StatusCode> {
+    tracing::info!("delete_text: id {id}");
+
+    let result = query!(
+        r#"
+        DELETE FROM todos
+        WHERE id=?
+        "#,
+        id,
+    )
+    .execute(&*pool)
+    .await;
+    tracing::info!("delete_todo: {result:?}");
+
+    match result {
+        Ok(delete_result) if delete_result.rows_affected() > 0 => Ok(StatusCode::NO_CONTENT), // 204 No Content
+        Ok(_) => Err(StatusCode::NOT_FOUND), // 404 Not Found if no rows affected
+        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500 Internal Server Error
     }
 }

@@ -3,6 +3,8 @@
 ## Endpoints matching actions 
 
 ### General 
+
+- delete
 - toggle archived
 - edit text
 - search
