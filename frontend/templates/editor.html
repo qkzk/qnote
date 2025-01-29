@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Todo</title>
+  <link rel="stylesheet" href="../static/style.css">
+</head>
+
+<body>
+  <header>
+    <h1>Edit Todo</h1>
+    <a href="index.html" class="back-button">← Back</a>
+  </header>
+
+  <main>
+    <!-- Text Todo Editor -->
+    <section id="text-editor">
+      <h2>Text Todo</h2>
+      <input type="text" id="text-title" placeholder="Title">
+      <textarea id="text-content" placeholder="Write your todo here..."></textarea>
+    </section>
+
+    <!-- Checkbox Todo Editor -->
+    <section id="checkbox-editor">
+      <h2>Checkbox Todo</h2>
+      <input type="text" id="checkbox-title" placeholder="Title">
+
+      <h3>Todo</h3>
+      <ul id="todo-list">
+        <li>
+          <input type="checkbox" class="move-to-done">
+          <span class="todo-text">Buy milk</span>
+          <button class="move-up">▲</button>
+          <button class="move-down">▼</button>
+        </li>
+        <li>
+          <input type="checkbox" class="move-to-done">
+          <span class="todo-text">Walk the dog</span>
+          <button class="move-up">▲</button>
+          <button class="move-down">▼</button>
+        </li>
+      </ul>
+
+      <h3>Done</h3>
+      <ul id="done-list">
+        <li>
+          <input type="checkbox" class="move-to-todo" checked>
+          <span class="done-text">Buy coffee</span>
+          <button class="move-up">▲</button>
+          <button class="move-down">▼</button>
+        </li>
+      </ul>
+
+      <button id="add-item">+ Add Item</button>
+    </section>
+  </main>
+
+  <footer>
+    <button id="save-todo">Save</button>
+  </footer>
+</body>
+
+</html>
