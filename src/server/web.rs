@@ -81,15 +81,15 @@ pub async fn serve() {
     tracing::info!("listening on {}", listener.local_addr().unwrap());
     axum::serve(listener, app).await.unwrap();
 }
-async fn show_todos() -> Html<String> {
+async fn show_todos(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
     let todos = vec![
         TodoData {
             title: "Buy milk".to_string(),
-            content: "Get some fresh milk".to_string(),
+            content: truncate("Get some fresh milk", 30),
         },
         TodoData {
             title: "Write Rust".to_string(),
-            content: "Work on Axum + Askama".to_string(),
+            content: truncate("Work on Axum + Askama", 30),
         },
     ];
 
@@ -97,9 +97,9 @@ async fn show_todos() -> Html<String> {
     Html(template.render().unwrap())
 }
 // Handler to fetch all todos
-async fn get_todos(State(pool): State<Arc<SqlitePool>>) -> Json<Vec<todo::Todo>> {
+async fn fetch_todos(State(pool): State<Arc<SqlitePool>>) -> Vec<todo::Todo> {
     tracing::info!("get_todos");
-    let todos = query_as::<_, todo::Todo>(
+    query_as::<_, todo::Todo>(
         "
         SELECT id, title, kind, content, archived
         FROM todos 
@@ -107,8 +107,11 @@ async fn get_todos(State(pool): State<Arc<SqlitePool>>) -> Json<Vec<todo::Todo>>
     )
     .fetch_all(&*pool)
     .await
-    .unwrap();
-    Json(todos)
+    .unwrap()
+}
+
+async fn get_todos(State(pool): State<Arc<SqlitePool>>) -> Json<Vec<todo::Todo>> {
+    Json(fetch_todos(State(pool)).await)
 }
 
 async fn get_todo_by_id(
@@ -364,5 +367,13 @@ async fn update_checkboxes(
     match result {
         Ok(_) => Ok(StatusCode::NO_CONTENT),              // 204
         Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500
+    }
+}
+
+fn truncate(text: &str, max_len: usize) -> String {
+    if text.len() > max_len {
+        format!("{}...", &text[..max_len])
+    } else {
+        text.to_string()
     }
 }
