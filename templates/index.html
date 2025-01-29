@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Todos</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+  <header>
+    <h1>My Todos</h1>
+    <input type="text" id="search" placeholder="Search todos...">
+  </header>
+
+  <main>
+    <ul id="todo-list">
+      {% for todo in todos %}
+      <li class="todo">
+        <h2>{{ todo.title }}</h2>
+        <p>{{ todo.content }}</p>
+
+      </li>
+      {% endfor %}
+      <!-- <li class="todo"> -->
+      <!--   <h2>Title 1</h2> -->
+      <!--   <p>Brief overview of the content...</p> -->
+      <!-- </li> -->
+      <!-- <li class="todo"> -->
+      <!--   <h2>Title 2</h2> -->
+      <!--   <p>Another todo summary...</p> -->
+      <!-- </li> -->
+      <!-- <li class="todo"> -->
+      <!--   <h2>Title 3</h2> -->
+      <!--   <p>Some content preview here...</p> -->
+      <!-- </li> -->
+    </ul>
+  </main>
+
+  <footer>
+    <button id="new-todo">+ New Todo</button>
+  </footer>
+</body>
+
+</html>

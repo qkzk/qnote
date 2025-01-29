@@ -1,18 +1,23 @@
 use std::sync::Arc;
 
+use askama::Template;
 use axum::{
     extract::{Path, State},
     http::StatusCode,
-    response::Json,
+    response::{Html, Json},
     routing::{delete, get, patch, post},
     Router,
 };
 use dotenv::dotenv;
 use serde::Deserialize;
 use sqlx::{query, query_as, sqlite::SqlitePool, QueryBuilder};
+use tower_http::services::ServeDir;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::todo::{self, Checkboxes};
+use crate::{
+    server::template::{IndexTemplate, TodoData},
+    todo::{self, Checkboxes},
+};
 
 // Define the request payload structure
 #[derive(Deserialize, Debug)]
@@ -50,6 +55,8 @@ pub async fn serve() {
 
     // Set up routes
     let app = Router::new()
+        .route("/", get(show_todos))
+        .nest_service("/static", ServeDir::new("static")) // Serve static files
         .route("/get_todos", get(get_todos))
         .route("/get_todo_by_id/{id}", get(get_todo_by_id))
         .route("/search/{key}", get(search))
@@ -68,11 +75,26 @@ pub async fn serve() {
         )
         .with_state(shared_pool);
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:6000")
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:7777")
         .await
-        .expect("Tokio couldn't bind 0.0.0.0:6000");
+        .expect("Tokio couldn't bind 0.0.0.0:7777");
     tracing::info!("listening on {}", listener.local_addr().unwrap());
     axum::serve(listener, app).await.unwrap();
+}
+async fn show_todos() -> Html<String> {
+    let todos = vec![
+        TodoData {
+            title: "Buy milk".to_string(),
+            content: "Get some fresh milk".to_string(),
+        },
+        TodoData {
+            title: "Write Rust".to_string(),
+            content: "Work on Axum + Askama".to_string(),
+        },
+    ];
+
+    let template = IndexTemplate { todos };
+    Html(template.render().unwrap())
 }
 // Handler to fetch all todos
 async fn get_todos(State(pool): State<Arc<SqlitePool>>) -> Json<Vec<todo::Todo>> {
