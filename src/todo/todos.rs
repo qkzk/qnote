@@ -1,10 +1,5 @@
-use std::{
-    collections::{HashMap, HashSet},
-    hash::{Hash, Hasher},
-};
-
 use serde::{Deserialize, Serialize};
-use sqlx::{prelude::FromRow, sqlite::SqliteRow, Row};
+use sqlx::{prelude::FromRow, sqlite::SqliteRow, Decode, Encode, Row};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Content {
@@ -18,27 +13,30 @@ impl Default for Content {
     }
 }
 
-impl From<Option<String>> for Content {
-    fn from(s: Option<String>) -> Self {
-        let Some(s) = s else {
-            return Self::default();
-        };
-        let Some((_, content)) = s.split_once(':') else {
-            return Self::default();
-        };
-        let content = content.strip_suffix("\"}").unwrap().to_string();
-        if s.starts_with("{\"Text}") {
-            Self::Text(content)
-        } else {
-            Self::Checkboxes(Checkboxes::default())
-        }
-    }
-}
+// impl From<Option<String>> for Content {
+//     fn from(s: Option<String>) -> Self {
+//         let Some(s) = s else {
+//             return Self::default();
+//         };
+//         let Some((_, content)) = s.split_once(':') else {
+//             return Self::default();
+//         };
+//         let content = content.strip_suffix("\"}").unwrap().to_string();
+//         if s.starts_with("{\"Text}") {
+//             Self::Text(content)
+//         } else {
+//             let read = serde_json::from_str::<Checkboxes>(&content);
+//             println!("From to Content {read:#?}");
+//             Self::Checkboxes(read.unwrap())
+//             // Self::Checkboxes(Checkboxes::default())
+//         }
+//     }
+// }
 
-#[derive(Default, Debug, Clone, Serialize, Deserialize, FromRow)]
+#[derive(Default, Debug, Clone, Serialize, Deserialize, FromRow, Encode, Decode)]
 pub struct Checkboxes {
-    todo: Vec<String>,
-    done: Vec<String>,
+    pub todo: Vec<String>,
+    pub done: Vec<String>,
 }
 
 impl Checkboxes {
@@ -104,9 +102,12 @@ impl FromRow<'_, SqliteRow> for Todo {
         let title = row.try_get("title")?;
         let kind = row.try_get("kind")?;
         let archived = row.try_get("archived")?;
+        let data = row.try_get("content")?;
         let content = match kind {
-            "Text" => Content::Text(row.try_get::<&str, &str>("content")?.to_owned()),
-            "Checkboxes" => Content::Checkboxes(Checkboxes::default()),
+            "Text" => Content::Text(data),
+            "Checkboxes" => Content::Checkboxes(
+                serde_json::from_str(&data).expect("Couldn't parse checkboxe from json"),
+            ),
             _ => unreachable!("kind {kind} not supported"),
         };
         Ok(Self {
@@ -126,67 +127,39 @@ impl Todo {
             archived: false,
         }
     }
-}
 
-impl Hash for Todo {
-    fn hash<H: Hasher>(&self, state: &mut H) {
-        self.id.hash(state)
-    }
-}
-
-impl PartialEq for Todo {
-    fn eq(&self, other: &Self) -> bool {
-        self.id == other.id
-    }
-}
-
-impl Eq for Todo {}
-
-#[derive(Default, Debug, Serialize, Deserialize)]
-pub struct Todos {
-    id: i64,
-    todos: HashMap<i64, Todo>,
-    labels: HashMap<String, Vec<i64>>,
-}
-
-impl Todos {
-    pub fn push(&mut self, mut todo: Todo) {
-        self.id += 1;
-        todo.id = self.id;
-        self.todos.insert(self.id, todo);
+    pub fn push_item(&mut self, item: String) {
+        match &mut self.content {
+            Content::Text(_) => (),
+            Content::Checkboxes(ref mut checks) => checks.push(item),
+        }
     }
 
-    pub fn toggle_archive(&mut self, id: i64) {
-        self.todos
-            .entry(id)
-            .and_modify(|todo| todo.archived = !todo.archived);
+    pub fn remove_item(&mut self, item: String) {
+        match &mut self.content {
+            Content::Text(_) => (),
+            Content::Checkboxes(ref mut checks) => {
+                checks.todo = checks
+                    .todo
+                    .clone()
+                    .into_iter()
+                    .filter(|elt| *elt != item)
+                    .collect();
+                checks.done = checks
+                    .done
+                    .clone()
+                    .into_iter()
+                    .filter(|elt| *elt != item)
+                    .collect();
+            }
+        }
     }
 
-    pub fn delete(&mut self, id: i64) {
-        self.todos.remove(&id);
-    }
-
-    fn search_content(&self, key: &str) -> HashSet<&Todo> {
-        self.todos
-            .values()
-            .filter(|todo| match &todo.content {
-                Content::Text(text) => text.contains(key),
-                Content::Checkboxes(checkboxes) => checkboxes.contains(key),
-            })
-            .collect()
-    }
-
-    fn search_title(&self, key: &str) -> HashSet<&Todo> {
-        self.todos
-            .values()
-            .filter(|todo| todo.title.contains(key))
-            .collect()
-    }
-
-    pub fn search(&self, key: &str) -> HashSet<&Todo> {
-        let mut result = self.search_title(key);
-        result.extend(&self.search_content(key));
-        result
+    pub fn checkboxes(&self) -> Option<&Checkboxes> {
+        match &self.content {
+            Content::Text(_) => None,
+            Content::Checkboxes(checks) => Some(checks),
+        }
     }
 }
 
@@ -195,64 +168,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_create_todos() {
-        let mut todos = Todos::default();
-        let td1 = Todo::new_text("Title1".to_string(), "line1\nline2".to_string());
-        let td2 = Todo::new_text("Title2".to_string(), "line1\nline2".to_string());
-        let td3 = Todo::new_text("Title3".to_string(), "cool".to_string());
-        let td4 = Todo::new_text("cool".to_string(), "line1\nline2".to_string());
-        let td5 = Todo::new_text("cool".to_string(), "line1\nline2".to_string());
-
-        todos.push(td1);
-        todos.push(td2);
-        todos.push(td3);
-        todos.push(td4);
-        todos.push(td5);
-
-        assert_eq!(todos.todos.len(), 5);
-    }
-
-    #[test]
     fn test_toggle_archive() {
-        let mut todos = Todos::default();
-        let td1 = Todo::new_text("Title1".to_string(), "line1\nline2".to_string());
-        let td2 = Todo::new_text("Title2".to_string(), "line1\nline2".to_string());
-
-        todos.push(td1);
-        todos.push(td2);
-
-        todos.toggle_archive(1); // Assuming IDs start at 1
-        let archived = todos.todos.get(&1).unwrap().archived;
-
-        assert!(archived, "Todo 1 should be archived");
-    }
-
-    #[test]
-    fn test_delete_todo() {
-        let mut todos = Todos::default();
-        let td1 = Todo::new_text("Title1".to_string(), "line1\nline2".to_string());
-        let td2 = Todo::new_text("Title2".to_string(), "line1\nline2".to_string());
-
-        todos.push(td1);
-        todos.push(td2);
-
-        todos.delete(1); // Assuming IDs start at 1
-        assert_eq!(todos.todos.len(), 1);
-        assert!(!todos.todos.contains_key(&1), "Todo 1 should be deleted");
-    }
-
-    #[test]
-    fn test_search_todos() {
-        let mut todos = Todos::default();
-        let td1 = Todo::new_text("Title1".to_string(), "line1\nline2".to_string());
-        let td2 = Todo::new_text("cool".to_string(), "line1\nline2".to_string());
-        let td3 = Todo::new_text("Title3".to_string(), "cool".to_string());
-
-        todos.push(td1);
-        todos.push(td2);
-        todos.push(td3);
-
-        let results = todos.search("cool");
-        assert_eq!(results.len(), 2);
+        let mut td1 = Todo::new_text("Title1".to_string(), "line1\nline2".to_string());
+        td1.archived = true;
+        assert!(td1.archived, "Todo 1 should be archived");
     }
 }

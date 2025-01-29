@@ -12,13 +12,21 @@ use serde::Deserialize;
 use sqlx::{query, query_as, sqlite::SqlitePool, QueryBuilder};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::todo;
+use crate::todo::{self, Checkboxes};
 
 // Define the request payload structure
 #[derive(Deserialize, Debug)]
 struct CreateTextTodo {
     title: String,
     content: String,
+}
+
+// Define the request payload structure
+#[derive(Deserialize, Debug)]
+struct CreateCheckboxesTodo {
+    title: String,
+    done: Vec<String>,
+    todo: Vec<String>,
 }
 
 #[tokio::main]
@@ -43,11 +51,21 @@ pub async fn serve() {
     // Set up routes
     let app = Router::new()
         .route("/get_todos", get(get_todos))
+        .route("/get_todo_by_id/{id}", get(get_todo_by_id))
+        .route("/search/{key}", get(search))
         .route("/post_text", post(post_text))
+        .route("/post_checkboxes", post(post_checkboxes))
         .route("/delete_todo/{id}", delete(delete_todo))
         .route("/toggle_archived/{id}", patch(toggle_archived))
         .route("/update_text/{id}", patch(update_text))
-        .route("/search/{key}", get(search))
+        .route(
+            "/checkboxes_insert_item/{id}",
+            patch(checkboxes_insert_item),
+        )
+        .route(
+            "/checkboxes_remove_item/{id}",
+            delete(checkboxes_remove_item),
+        )
         .with_state(shared_pool);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:6000")
@@ -56,7 +74,6 @@ pub async fn serve() {
     tracing::info!("listening on {}", listener.local_addr().unwrap());
     axum::serve(listener, app).await.unwrap();
 }
-
 // Handler to fetch all todos
 async fn get_todos(State(pool): State<Arc<SqlitePool>>) -> Json<Vec<todo::Todo>> {
     tracing::info!("get_todos");
@@ -72,6 +89,59 @@ async fn get_todos(State(pool): State<Arc<SqlitePool>>) -> Json<Vec<todo::Todo>>
     Json(todos)
 }
 
+async fn get_todo_by_id(
+    State(pool): State<Arc<SqlitePool>>,
+    Path(id): Path<u32>,
+) -> Result<Json<todo::Todo>, StatusCode> {
+    tracing::info!("get_todo_by_id: id {id}");
+
+    let mut query_builder = QueryBuilder::new(
+        r#"
+    SELECT id, title, kind, content, archived
+    FROM todos
+    WHERE
+    "#,
+    );
+    query_builder.push("id = ").push_bind(id);
+    let query = query_builder.build_query_as::<todo::Todo>();
+    let todo = query.fetch_one(&*pool).await;
+    tracing::info!("get_todo_by_id found id {id}: todo {todo:#?}");
+    let Ok(todo) = todo else {
+        return Err(StatusCode::NOT_FOUND);
+    };
+    Ok(Json(todo))
+}
+
+async fn search(
+    State(pool): State<Arc<SqlitePool>>,
+    Path(key): Path<String>,
+) -> Result<Json<Vec<todo::Todo>>, StatusCode> {
+    tracing::info!("search");
+    let search_pattern = format!("%{key}%");
+
+    let mut query_builder = QueryBuilder::new(
+        r#"
+    SELECT id, title, kind, content, archived
+    FROM todos
+    WHERE
+    "#,
+    );
+
+    query_builder
+        .push("title LIKE ")
+        .push_bind(search_pattern.clone());
+    query_builder
+        .push(" OR content LIKE ")
+        .push_bind(search_pattern);
+
+    let query = query_builder.build_query_as::<todo::Todo>();
+    let todos = query.fetch_all(&*pool).await;
+    tracing::info!("search: {todos:#?}");
+    match todos {
+        Ok(todos) => Ok(Json(todos)),
+        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+    }
+}
 async fn post_text(
     State(pool): State<Arc<SqlitePool>>,
     Json(payload): Json<CreateTextTodo>,
@@ -89,6 +159,44 @@ async fn post_text(
     .execute(&*pool)
     .await;
     tracing::info!("post_text: insert todo {result:?}");
+
+    match result {
+        Ok(_) => Ok(StatusCode::CREATED),                 // 201
+        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500
+    }
+}
+
+async fn post_checkboxes(
+    State(pool): State<Arc<SqlitePool>>,
+    Json(payload): Json<CreateCheckboxesTodo>,
+) -> Result<StatusCode, StatusCode> {
+    tracing::info!("post_checkboxes: payload {payload:?}");
+
+    let content = Checkboxes {
+        todo: payload.todo,
+        done: payload.done,
+    };
+    send_checkboxes(State(pool), payload.title, content).await
+}
+
+async fn send_checkboxes(
+    State(pool): State<Arc<SqlitePool>>,
+    title: String,
+    content: Checkboxes,
+) -> Result<StatusCode, StatusCode> {
+    let content_json =
+        serde_json::to_string(&content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let result = query!(
+        r#"
+        INSERT INTO todos (title, kind, content, archived)
+        VALUES (?, 'Checkboxes', ?, 0)
+        "#,
+        title,
+        content_json,
+    )
+    .execute(&*pool)
+    .await;
+    tracing::info!("post_checkboxes: insert todo {result:?}");
 
     match result {
         Ok(_) => Ok(StatusCode::CREATED),                 // 201
@@ -174,33 +282,65 @@ async fn update_text(
     }
 }
 
-async fn search(
+async fn checkboxes_insert_item(
     State(pool): State<Arc<SqlitePool>>,
-    Path(key): Path<String>,
-) -> Result<Json<Vec<todo::Todo>>, StatusCode> {
-    tracing::info!("search");
-    let search_pattern = format!("%{key}%");
+    Path(id): Path<u32>,
+    Json(payload): Json<String>,
+) -> Result<StatusCode, StatusCode> {
+    tracing::info!("checkboxes_insert_item: id {id}");
+    let todo = get_todo_by_id(State(pool.clone()), Path(id)).await;
+    tracing::info!("checkboxes_insert_item found id {id}: todo {todo:#?}");
+    let mut todo = match todo {
+        Ok(todo) => todo,
+        Err(_) => return Err(StatusCode::NOT_FOUND),
+    };
+    todo.push_item(payload);
+    let Some(checkboxes) = todo.checkboxes() else {
+        return Err(StatusCode::INTERNAL_SERVER_ERROR);
+    };
+    update_checkboxes(State(pool), todo.id, checkboxes.to_owned()).await
+}
 
-    let mut query_builder = QueryBuilder::new(
+async fn checkboxes_remove_item(
+    State(pool): State<Arc<SqlitePool>>,
+    Path(id): Path<u32>,
+    Json(payload): Json<String>,
+) -> Result<StatusCode, StatusCode> {
+    tracing::info!("checkboxes_remove_item: id {id}");
+    let todo = get_todo_by_id(State(pool.clone()), Path(id)).await;
+    tracing::info!("checkboxes_remove_item found id {id}: todo {todo:#?}");
+    let mut todo = match todo {
+        Ok(todo) => todo,
+        Err(_) => return Err(StatusCode::NOT_FOUND),
+    };
+    todo.remove_item(payload);
+    let Some(checkboxes) = todo.checkboxes() else {
+        return Err(StatusCode::INTERNAL_SERVER_ERROR);
+    };
+    update_checkboxes(State(pool), todo.id, checkboxes.to_owned()).await
+}
+async fn update_checkboxes(
+    State(pool): State<Arc<SqlitePool>>,
+    id: i64,
+    content: Checkboxes,
+) -> Result<StatusCode, StatusCode> {
+    let content_json =
+        serde_json::to_string(&content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let result = query!(
         r#"
-    SELECT id, title, kind, content, archived
-    FROM todos
-    WHERE
-    "#,
-    );
+        UPDATE todos 
+        SET content=?
+        WHERE id=?
+        "#,
+        content_json,
+        id,
+    )
+    .execute(&*pool)
+    .await;
+    tracing::info!("update_checkboxes: insert todo {result:?}");
 
-    query_builder
-        .push("title LIKE ")
-        .push_bind(search_pattern.clone());
-    query_builder
-        .push(" OR content LIKE ")
-        .push_bind(search_pattern);
-
-    let query = query_builder.build_query_as::<todo::Todo>();
-    let todos = query.fetch_all(&*pool).await;
-    tracing::info!("search: {todos:#?}");
-    match todos {
-        Ok(todos) => Ok(Json(todos)),
-        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+    match result {
+        Ok(_) => Ok(StatusCode::NO_CONTENT),              // 204
+        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500
     }
 }
