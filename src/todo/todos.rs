@@ -1,3 +1,5 @@
+use askama::Template;
+
 use serde::{Deserialize, Serialize};
 use sqlx::{prelude::FromRow, sqlite::SqliteRow, Decode, Encode, Row};
 
@@ -160,6 +162,27 @@ impl Todo {
             Content::Text(_) => None,
             Content::Checkboxes(checks) => Some(checks),
         }
+    }
+
+    pub fn truncated_text(&self) -> String {
+        match &self.content {
+            Content::Text(s) => truncate(s, 30),
+            _ => "".to_string(),
+        }
+    }
+}
+
+#[derive(Template)]
+#[template(path = "index.html")]
+pub struct IndexTemplate {
+    pub todos: Vec<Todo>,
+}
+
+fn truncate(text: &str, max_len: usize) -> String {
+    if text.len() > max_len {
+        format!("{}...", &text[..max_len])
+    } else {
+        text.to_string()
     }
 }
 

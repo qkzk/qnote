@@ -14,10 +14,7 @@ use sqlx::{query, query_as, sqlite::SqlitePool, QueryBuilder};
 use tower_http::services::ServeDir;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::{
-    server::template::{IndexTemplate, TodoData},
-    todo::{self, Checkboxes},
-};
+use crate::todo::{self, Checkboxes, IndexTemplate};
 
 // Define the request payload structure
 #[derive(Deserialize, Debug)]
@@ -82,17 +79,7 @@ pub async fn serve() {
     axum::serve(listener, app).await.unwrap();
 }
 async fn show_todos(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
-    let todos = vec![
-        TodoData {
-            title: "Buy milk".to_string(),
-            content: truncate("Get some fresh milk", 30),
-        },
-        TodoData {
-            title: "Write Rust".to_string(),
-            content: truncate("Work on Axum + Askama", 30),
-        },
-    ];
-
+    let todos = fetch_todos(State(pool)).await;
     let template = IndexTemplate { todos };
     Html(template.render().unwrap())
 }
@@ -367,13 +354,5 @@ async fn update_checkboxes(
     match result {
         Ok(_) => Ok(StatusCode::NO_CONTENT),              // 204
         Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500
-    }
-}
-
-fn truncate(text: &str, max_len: usize) -> String {
-    if text.len() > max_len {
-        format!("{}...", &text[..max_len])
-    } else {
-        text.to_string()
     }
 }
