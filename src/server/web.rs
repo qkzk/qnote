@@ -138,7 +138,6 @@ async fn new_text(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
     let sql_query_result = insert_text(State(pool.clone()), "".to_string(), "".to_string())
         .await
         .unwrap_or_default();
-    println!("{sql_query_result:?}");
     let last_row_id = sql_query_result.last_insert_rowid();
 
     let todo = fetch_todo_by_id(State(pool), Path(last_row_id as u32))
@@ -157,7 +156,6 @@ async fn new_checkbox(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
         insert_checkboxes(State(pool.clone()), "".to_string(), Checkboxes::default())
             .await
             .unwrap_or_default();
-    println!("{sql_query_result:?}");
     let last_row_id = sql_query_result.last_insert_rowid();
 
     let todo = fetch_todo_by_id(State(pool), Path(last_row_id as u32))
