@@ -19,40 +19,43 @@
 
       <ul id="todo-list">
         {% for todo in todos %}
-        <li class="todo">
-          <h2 class="todo">{{ todo.title }} </h2>
-          <p class="todo-text">
-            {% match todo.content %}
-            {% when Content::Text with (text) %}
-            {{ todo.truncated_text() }}
-            {% when Content::Checkboxes with (checkboxes) %}
-          <h3>Todo</h3>
-          <ul>
-            {% for item in checkboxes.todo %}
-            <li class="todo-text">
-              {{ item }}
-            </li>
-            {% endfor %}
-          </ul>
-          <h3>Done</h3>
-          <ul>
-            {% for item in checkboxes.done %}
-            <li class="todo-text">
-              {{ item }}
-            </li>
-            {% endfor %}
-          </ul>
-          {% endmatch %}
-          </p>
+        <a href="/edit/{{ todo.id }}">
+          <li class="todo">
+            <h2 class="todo">{{ todo.title }} </h2>
+            <p class="todo-text">
+              {% match todo.content %}
+              {% when Content::Text with (text) %}
+              {{ todo.truncated_text() }}
+              {% when Content::Checkboxes with (checkboxes) %}
+            <h3>Todo</h3>
+            <ul>
+              {% for item in checkboxes.todo %}
+              <li class="todo-text">
+                {{ item }}
+              </li>
+              {% endfor %}
+            </ul>
+            <h3>Done</h3>
+            <ul>
+              {% for item in checkboxes.done %}
+              <li class="todo-text">
+                {{ item }}
+              </li>
+              {% endfor %}
+            </ul>
+            {% endmatch %}
+            </p>
 
-        </li>
+          </li>
+        </a>
         {% endfor %}
       </ul>
     </section>
   </main>
 
   <footer>
-    <button id="new-todo">+ New Todo</button>
+    <button id="new-text" class="button_new">+ Text</button>
+    <button id="new-checkboxes" class="button_new">+ Checkboxes</button>
   </footer>
 </body>
 

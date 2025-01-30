@@ -72,7 +72,7 @@ footer {
   background-color: #2e2e3e;
 }
 
-#new-todo {
+.button_new {
   padding: 10px 20px;
   background-color: #a6e3a1;
   /* Pastel green */
@@ -82,7 +82,7 @@ footer {
   cursor: pointer;
 }
 
-#new-todo:hover {
+.button_new:hover {
   background-color: #94d7a4;
 }
 
@@ -227,4 +227,8 @@ button.move-down:hover {
 
 #save-todo:hover {
   background-color: #94d7a4;
+}
+
+a {
+  text-decoration: none;
 }
