@@ -4,7 +4,7 @@ use askama::Template;
 use axum::{
     extract::{Path, State},
     http::StatusCode,
-    response::{Html, Json},
+    response::{Html, Json, Redirect},
     routing::{delete, get, patch, post},
     Router,
 };
@@ -18,7 +18,7 @@ use sqlx::{
 use tower_http::services::ServeDir;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::todo::{self, Checkboxes, EditTemplate, IndexTemplate, Todo};
+use crate::todo::{self, Checkboxes, EditTemplate, IndexTemplate};
 
 const DEFAULT_ADDR: &str = "0.0.0.0:7777";
 const DDB_PATH: &str = "sqlite:todos.db";
@@ -78,12 +78,13 @@ pub async fn serve() {
         .route("/edit/{id}", get(edit))
         .route("/new_text", get(new_text))
         .route("/new_checkbox", get(new_checkbox))
+        .route("/delete/{id}", get(delete_todo))
         .route("/api/get_todos", get(get_todos))
         .route("/api/get_todo_by_id/{id}", get(get_todo_by_id))
         .route("/api/search/{key}", get(search))
         .route("/api/post_text", post(post_text))
         .route("/api/post_checkboxes", post(post_checkboxes))
-        .route("/api/delete_todo/{id}", delete(delete_todo))
+        .route("/api/delete_todo/{id}", delete(delete_todo_by_id))
         .route("/api/toggle_archived/{id}", patch(toggle_archived))
         .route("/api/update_text/{id}", patch(update_text))
         .route(
@@ -326,7 +327,14 @@ async fn send_checkboxes(
     }
 }
 
-async fn delete_todo(
+async fn delete_todo(State(pool): State<Arc<SqlitePool>>, Path(id): Path<u32>) -> Redirect {
+    delete_todo_by_id(State(pool.clone()), Path(id))
+        .await
+        .unwrap_or_default();
+    Redirect::permanent("/")
+}
+
+async fn delete_todo_by_id(
     State(pool): State<Arc<SqlitePool>>,
     Path(id): Path<u32>,
 ) -> Result<StatusCode, StatusCode> {
