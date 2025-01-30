@@ -16,6 +16,19 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::todo::{self, Checkboxes, EditTemplate, IndexTemplate};
 
+const DEFAULT_ADDR: &str = "0.0.0.0:7777";
+const DDB_PATH: &str = "sqlite:todos.db";
+
+const QUERY_FETCH_TODOS: &str = "
+        SELECT id, title, kind, content, archived
+        FROM todos 
+        ";
+const QUERY_FETCH_TODO_BY_ID: &str = "
+    SELECT id, title, kind, content, archived
+    FROM todos
+    WHERE
+    ";
+
 // Define the request payload structure
 #[derive(Deserialize, Debug)]
 struct CreateTextTodo {
@@ -42,10 +55,15 @@ pub async fn serve() {
         .with(tracing_subscriber::fmt::layer())
         .init();
     // Initialize SQLite connection pool
-    let pool = SqlitePool::connect("sqlite:todos.db").await.unwrap();
+    let pool = SqlitePool::connect(DDB_PATH)
+        .await
+        .unwrap_or_else(|error| panic!("sqlx coudln't open {DDB_PATH}: {error:?}"));
 
     // Create tables if they don't exist
-    sqlx::migrate!("./migrations").run(&pool).await.unwrap();
+    sqlx::migrate!("./migrations")
+        .run(&pool)
+        .await
+        .unwrap_or_else(|error| panic!("sqlx coudln't migrate {DDB_PATH}: {error:?}"));
 
     // Wrap pool in an `Arc` for sharing across the app
     let shared_pool = Arc::new(pool);
@@ -73,17 +91,28 @@ pub async fn serve() {
         .nest_service("/static", ServeDir::new("static")) // Serve static files
         .with_state(shared_pool);
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:7777")
+    let listener = tokio::net::TcpListener::bind(DEFAULT_ADDR)
         .await
-        .expect("Tokio couldn't bind 0.0.0.0:7777");
-    tracing::info!("listening on {}", listener.local_addr().unwrap());
-    axum::serve(listener, app).await.unwrap();
+        .unwrap_or_else(|error| panic!("Tokio couldn't bind {DEFAULT_ADDR}: {error:?}"));
+    tracing::info!(
+        "listening on {}",
+        listener
+            .local_addr()
+            .unwrap_or_else(|error| panic!("Tokio couldn't listen: {error:?}"))
+    );
+    axum::serve(listener, app)
+        .await
+        .unwrap_or_else(|error| panic!("Axum couldn't serve on {DEFAULT_ADDR}: {error:?}"));
 }
 
 async fn show_todos(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
     let todos = fetch_todos(State(pool)).await;
     let template = IndexTemplate { todos };
-    Html(template.render().unwrap())
+    Html(
+        template
+            .render()
+            .unwrap_or_else(|error| panic!("Askama coudln't render template: {error:?}")),
+    )
 }
 
 async fn edit(State(pool): State<Arc<SqlitePool>>, Path(id): Path<u32>) -> Html<String> {
@@ -91,20 +120,19 @@ async fn edit(State(pool): State<Arc<SqlitePool>>, Path(id): Path<u32>) -> Html<
         .await
         .unwrap_or_default();
     let template = EditTemplate { todo };
-    Html(template.render().unwrap())
+    Html(
+        template
+            .render()
+            .unwrap_or_else(|error| panic!("Askama couldn't render template: {error:?}")),
+    )
 }
 
 async fn fetch_todos(State(pool): State<Arc<SqlitePool>>) -> Vec<todo::Todo> {
     tracing::info!("get_todos");
-    query_as::<_, todo::Todo>(
-        "
-        SELECT id, title, kind, content, archived
-        FROM todos 
-        ",
-    )
-    .fetch_all(&*pool)
-    .await
-    .unwrap()
+    query_as::<_, todo::Todo>(QUERY_FETCH_TODOS)
+        .fetch_all(&*pool)
+        .await
+        .unwrap_or_else(|error| panic!("sqlx coudln't execute query on {DDB_PATH}: {error:?}"))
 }
 
 async fn get_todos(State(pool): State<Arc<SqlitePool>>) -> Json<Vec<todo::Todo>> {
@@ -117,13 +145,7 @@ async fn fetch_todo_by_id(
 ) -> Result<todo::Todo, sqlx::Error> {
     tracing::info!("get_todo_by_id: id {id}");
 
-    let mut query_builder = QueryBuilder::new(
-        r#"
-    SELECT id, title, kind, content, archived
-    FROM todos
-    WHERE
-    "#,
-    );
+    let mut query_builder = QueryBuilder::new(QUERY_FETCH_TODO_BY_ID);
     query_builder.push("id = ").push_bind(id);
     let query = query_builder.build_query_as::<todo::Todo>();
     let todo = query.fetch_one(&*pool).await;
