@@ -14,7 +14,7 @@ use sqlx::{query, query_as, sqlite::SqlitePool, QueryBuilder};
 use tower_http::services::ServeDir;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::todo::{self, Checkboxes, IndexTemplate};
+use crate::todo::{self, Checkboxes, EditTemplate, IndexTemplate};
 
 // Define the request payload structure
 #[derive(Deserialize, Debug)]
@@ -53,15 +53,15 @@ pub async fn serve() {
     // Set up routes
     let app = Router::new()
         .route("/", get(show_todos))
-        .nest_service("/static", ServeDir::new("static")) // Serve static files
-        .route("/get_todos", get(get_todos))
-        .route("/get_todo_by_id/{id}", get(get_todo_by_id))
-        .route("/search/{key}", get(search))
-        .route("/post_text", post(post_text))
-        .route("/post_checkboxes", post(post_checkboxes))
-        .route("/delete_todo/{id}", delete(delete_todo))
-        .route("/toggle_archived/{id}", patch(toggle_archived))
-        .route("/update_text/{id}", patch(update_text))
+        .route("/edit/{id}", get(edit))
+        .route("/api/get_todos", get(get_todos))
+        .route("/api/get_todo_by_id/{id}", get(get_todo_by_id))
+        .route("/api/search/{key}", get(search))
+        .route("/api/post_text", post(post_text))
+        .route("/api/post_checkboxes", post(post_checkboxes))
+        .route("/api/delete_todo/{id}", delete(delete_todo))
+        .route("/api/toggle_archived/{id}", patch(toggle_archived))
+        .route("/api/update_text/{id}", patch(update_text))
         .route(
             "/checkboxes_insert_item/{id}",
             patch(checkboxes_insert_item),
@@ -70,6 +70,7 @@ pub async fn serve() {
             "/checkboxes_remove_item/{id}",
             delete(checkboxes_remove_item),
         )
+        .nest_service("/static", ServeDir::new("static")) // Serve static files
         .with_state(shared_pool);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:7777")
@@ -78,12 +79,21 @@ pub async fn serve() {
     tracing::info!("listening on {}", listener.local_addr().unwrap());
     axum::serve(listener, app).await.unwrap();
 }
+
 async fn show_todos(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
     let todos = fetch_todos(State(pool)).await;
     let template = IndexTemplate { todos };
     Html(template.render().unwrap())
 }
-// Handler to fetch all todos
+
+async fn edit(State(pool): State<Arc<SqlitePool>>, Path(id): Path<u32>) -> Html<String> {
+    let todo = fetch_todo_by_id(State(pool), Path(id))
+        .await
+        .unwrap_or_default();
+    let template = EditTemplate { todo };
+    Html(template.render().unwrap())
+}
+
 async fn fetch_todos(State(pool): State<Arc<SqlitePool>>) -> Vec<todo::Todo> {
     tracing::info!("get_todos");
     query_as::<_, todo::Todo>(
@@ -101,10 +111,10 @@ async fn get_todos(State(pool): State<Arc<SqlitePool>>) -> Json<Vec<todo::Todo>>
     Json(fetch_todos(State(pool)).await)
 }
 
-async fn get_todo_by_id(
+async fn fetch_todo_by_id(
     State(pool): State<Arc<SqlitePool>>,
     Path(id): Path<u32>,
-) -> Result<Json<todo::Todo>, StatusCode> {
+) -> Result<todo::Todo, sqlx::Error> {
     tracing::info!("get_todo_by_id: id {id}");
 
     let mut query_builder = QueryBuilder::new(
@@ -118,6 +128,14 @@ async fn get_todo_by_id(
     let query = query_builder.build_query_as::<todo::Todo>();
     let todo = query.fetch_one(&*pool).await;
     tracing::info!("get_todo_by_id found id {id}: todo {todo:#?}");
+    todo
+}
+
+async fn get_todo_by_id(
+    State(pool): State<Arc<SqlitePool>>,
+    Path(id): Path<u32>,
+) -> Result<Json<todo::Todo>, StatusCode> {
+    let todo = fetch_todo_by_id(State(pool), Path(id)).await;
     let Ok(todo) = todo else {
         return Err(StatusCode::NOT_FOUND);
     };

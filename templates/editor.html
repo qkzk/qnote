@@ -15,50 +15,53 @@
   </header>
 
   <main>
+    {% match todo.content %}
+    {% when Content::Text with (text) %}
     <!-- Text Todo Editor -->
     <section id="text-editor">
       <h2>Text Todo</h2>
-      <input type="text" id="text-title" placeholder="Title">
-      <textarea id="text-content" placeholder="Write your todo here..."></textarea>
+      <input type="text" id="text-title" placeholder="Title" value="{{ todo.title }}">
+      <textarea id=" text-content" placeholder="Write your todo here...">{{ text }}</textarea>
     </section>
 
+    {% when Content::Checkboxes with (checkbox) %}
     <!-- Checkbox Todo Editor -->
     <section id="checkbox-editor">
       <h2>Checkbox Todo</h2>
-      <input type="text" id="checkbox-title" placeholder="Title">
+      <input type="text" id="checkbox-title" placeholder="Title" value="{{ todo.title }}">
 
       <h3>Todo</h3>
-      <ul id="todo-list">
-        <li>
+      <ul id=" todo-list">
+        {% for (index,item) in checkbox.todo.iter().enumerate() %}
+        <li id="li-todo-{{ index }}">
           <input type="checkbox" class="move-to-done">
-          <span class="todo-text">Buy milk</span>
+          <span class="todo-text">{{ item }}</span>
           <button class="move-up">▲</button>
           <button class="move-down">▼</button>
         </li>
-        <li>
-          <input type="checkbox" class="move-to-done">
-          <span class="todo-text">Walk the dog</span>
-          <button class="move-up">▲</button>
-          <button class="move-down">▼</button>
-        </li>
+        {% endfor %}
       </ul>
 
       <h3>Done</h3>
       <ul id="done-list">
-        <li>
+        {% for (index, item) in checkbox.done.iter().enumerate() %}
+        <li id="li-done-{{ index }}">
           <input type="checkbox" class="move-to-todo" checked>
-          <span class="done-text">Buy coffee</span>
+          <span class="done-text">{{ item }}</span>
           <button class="move-up">▲</button>
           <button class="move-down">▼</button>
         </li>
+        {% endfor %}
       </ul>
 
       <button id="add-item">+ Add Item</button>
     </section>
+
+    {% endmatch %}
   </main>
 
   <footer>
-    <button id="save-todo">Save</button>
+    <button id="save-todo" class="{{ todo.id }}">Save</button>
   </footer>
 </body>
 

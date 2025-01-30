@@ -178,6 +178,12 @@ pub struct IndexTemplate {
     pub todos: Vec<Todo>,
 }
 
+#[derive(Template)]
+#[template(path = "editor.html")]
+pub struct EditTemplate {
+    pub todo: Todo,
+}
+
 fn truncate(text: &str, max_len: usize) -> String {
     if text.len() > max_len {
         format!("{}...", &text[..max_len])
