@@ -130,6 +130,15 @@ impl Todo {
         }
     }
 
+    pub fn new_checkboxes(title: String, content: String) -> Self {
+        Self {
+            id: 0,
+            title,
+            content: Content::Checkboxes(Checkboxes::default()),
+            archived: false,
+        }
+    }
+
     pub fn push_item(&mut self, item: String) {
         match &mut self.content {
             Content::Text(_) => (),

@@ -10,11 +10,15 @@ use axum::{
 };
 use dotenv::dotenv;
 use serde::Deserialize;
-use sqlx::{query, query_as, sqlite::SqlitePool, QueryBuilder};
+use sqlx::{
+    query, query_as,
+    sqlite::{SqlitePool, SqliteQueryResult},
+    QueryBuilder,
+};
 use tower_http::services::ServeDir;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::todo::{self, Checkboxes, EditTemplate, IndexTemplate};
+use crate::todo::{self, Checkboxes, EditTemplate, IndexTemplate, Todo};
 
 const DEFAULT_ADDR: &str = "0.0.0.0:7777";
 const DDB_PATH: &str = "sqlite:todos.db";
@@ -72,6 +76,8 @@ pub async fn serve() {
     let app = Router::new()
         .route("/", get(show_todos))
         .route("/edit/{id}", get(edit))
+        .route("/new_text", get(new_text))
+        .route("/new_checkbox", get(new_checkbox))
         .route("/api/get_todos", get(get_todos))
         .route("/api/get_todo_by_id/{id}", get(get_todo_by_id))
         .route("/api/search/{key}", get(search))
@@ -117,6 +123,43 @@ async fn show_todos(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
 
 async fn edit(State(pool): State<Arc<SqlitePool>>, Path(id): Path<u32>) -> Html<String> {
     let todo = fetch_todo_by_id(State(pool), Path(id))
+        .await
+        .unwrap_or_default();
+    let template = EditTemplate { todo };
+    Html(
+        template
+            .render()
+            .unwrap_or_else(|error| panic!("Askama couldn't render template: {error:?}")),
+    )
+}
+
+async fn new_text(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
+    let sql_query_result = insert_text(State(pool.clone()), "".to_string(), "".to_string())
+        .await
+        .unwrap_or_default();
+    println!("{sql_query_result:?}");
+    let last_row_id = sql_query_result.last_insert_rowid();
+
+    let todo = fetch_todo_by_id(State(pool), Path(last_row_id as u32))
+        .await
+        .unwrap_or_default();
+    let template = EditTemplate { todo };
+    Html(
+        template
+            .render()
+            .unwrap_or_else(|error| panic!("Askama couldn't render template: {error:?}")),
+    )
+}
+
+async fn new_checkbox(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
+    let sql_query_result =
+        insert_checkboxes(State(pool.clone()), "".to_string(), Checkboxes::default())
+            .await
+            .unwrap_or_default();
+    println!("{sql_query_result:?}");
+    let last_row_id = sql_query_result.last_insert_rowid();
+
+    let todo = fetch_todo_by_id(State(pool), Path(last_row_id as u32))
         .await
         .unwrap_or_default();
     let template = EditTemplate { todo };
@@ -198,24 +241,31 @@ async fn post_text(
     State(pool): State<Arc<SqlitePool>>,
     Json(payload): Json<CreateTextTodo>,
 ) -> Result<StatusCode, StatusCode> {
-    tracing::info!("post_text: payload {payload:?}");
+    match insert_text(State(pool), payload.title, payload.content).await {
+        Ok(_) => Ok(StatusCode::CREATED),                 // 201
+        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500
+    }
+}
+
+async fn insert_text(
+    State(pool): State<Arc<SqlitePool>>,
+    title: String,
+    content: String,
+) -> Result<SqliteQueryResult, sqlx::Error> {
+    tracing::info!("post_text: {title} - {content}");
 
     let result = query!(
         r#"
         INSERT INTO todos (title, kind, content, archived)
         VALUES (?, 'Text', ?, 0)
         "#,
-        payload.title,
-        payload.content,
+        title,
+        content,
     )
     .execute(&*pool)
     .await;
     tracing::info!("post_text: insert todo {result:?}");
-
-    match result {
-        Ok(_) => Ok(StatusCode::CREATED),                 // 201
-        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500
-    }
+    result
 }
 
 async fn post_checkboxes(
@@ -229,6 +279,24 @@ async fn post_checkboxes(
         done: payload.done,
     };
     send_checkboxes(State(pool), payload.title, content).await
+}
+async fn insert_checkboxes(
+    State(pool): State<Arc<SqlitePool>>,
+    title: String,
+    content: Checkboxes,
+) -> Result<SqliteQueryResult, sqlx::Error> {
+    let content_json = serde_json::to_string(&content).unwrap();
+    let result = query!(
+        r#"
+        INSERT INTO todos (title, kind, content, archived)
+        VALUES (?, 'Checkboxes', ?, 0)
+        "#,
+        title,
+        content_json,
+    )
+    .execute(&*pool)
+    .await;
+    result
 }
 
 async fn send_checkboxes(
