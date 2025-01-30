@@ -50,7 +50,8 @@ ul#todo-list {
   cursor: pointer;
 }
 
-.todo h2 {
+.todo h2,
+.todo span {
   margin: 0;
   color: #f38ba8;
   /* Pastel pink */
@@ -72,7 +73,7 @@ footer {
   background-color: #2e2e3e;
 }
 
-.button_new {
+.button_modify {
   padding: 10px 20px;
   background-color: #a6e3a1;
   /* Pastel green */
@@ -82,7 +83,7 @@ footer {
   cursor: pointer;
 }
 
-.button_new:hover {
+.button_modify:hover {
   background-color: #94d7a4;
 }
 
@@ -231,4 +232,9 @@ button.move-down:hover {
 
 a {
   text-decoration: none;
+}
+
+.space_between {
+  display: flex;
+  justify-content: space-between;
 }

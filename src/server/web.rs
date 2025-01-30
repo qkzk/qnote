@@ -264,7 +264,7 @@ async fn insert_text(
     )
     .execute(&*pool)
     .await;
-    tracing::info!("post_text: insert todo {result:?}");
+    tracing::info!("insert_text {result:?}");
     result
 }
 
@@ -285,7 +285,8 @@ async fn insert_checkboxes(
     title: String,
     content: Checkboxes,
 ) -> Result<SqliteQueryResult, sqlx::Error> {
-    let content_json = serde_json::to_string(&content).unwrap();
+    let content_json = serde_json::to_string(&content)
+        .unwrap_or_else(|error| panic!("serde_json couldn't encode Checkboxes content: {error:?}"));
     let result = query!(
         r#"
         INSERT INTO todos (title, kind, content, archived)
@@ -296,6 +297,7 @@ async fn insert_checkboxes(
     )
     .execute(&*pool)
     .await;
+    tracing::info!("insert_checkboxes {result:?}");
     result
 }
 
