@@ -18,7 +18,7 @@ use sqlx::{
 use tower_http::services::ServeDir;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::todo::{self, Checkboxes, EditTemplate, IndexTemplate};
+use crate::todo::{self, Checkboxes, Content, EditTemplate, IndexTemplate};
 
 const DEFAULT_ADDR: &str = "0.0.0.0:7777";
 const DDB_PATH: &str = "sqlite:todos.db";
@@ -86,7 +86,11 @@ pub async fn serve() {
         .route("/api/post_checkboxes", post(post_checkboxes))
         .route("/api/delete_todo/{id}", delete(delete_todo_by_id))
         .route("/api/toggle_archived/{id}", patch(toggle_archived))
-        .route("/api/update_text/{id}", patch(update_text))
+        .route("/api/patch_todo_text/{id}", patch(patch_todo_text))
+        .route(
+            "/api/patch_todo_checkboxes/{id}",
+            patch(patch_todo_checkboxes),
+        )
         .route(
             "/checkboxes_insert_item/{id}",
             patch(checkboxes_insert_item),
@@ -381,12 +385,12 @@ async fn toggle_archived(
     }
 }
 
-async fn update_text(
+async fn patch_todo_text(
     State(pool): State<Arc<SqlitePool>>,
     Path(id): Path<u32>,
     Json(payload): Json<CreateTextTodo>,
 ) -> Result<StatusCode, StatusCode> {
-    tracing::info!("update_text: id {id}");
+    tracing::info!("patch_todo_text: id {id} - payloard {payload:#?}");
 
     let result = query!(
         r#"
@@ -401,7 +405,42 @@ async fn update_text(
     )
     .execute(&*pool)
     .await;
-    tracing::info!("update_text: {result:?}");
+    tracing::info!("patch_todo_text: {result:?}");
+
+    match result {
+        Ok(update_result) if update_result.rows_affected() > 0 => Ok(StatusCode::NO_CONTENT), // 204 No Content
+        Ok(_) => Err(StatusCode::NOT_FOUND), // 404 Not Found if no rows affected
+        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500 Internal Server Error
+    }
+}
+
+async fn patch_todo_checkboxes(
+    State(pool): State<Arc<SqlitePool>>,
+    Path(id): Path<u32>,
+    Json(payload): Json<CreateCheckboxesTodo>,
+) -> Result<StatusCode, StatusCode> {
+    tracing::info!("patch_todo_checkboxes: id {id} - payloard {payload:#?}");
+
+    let content = Checkboxes {
+        todo: payload.todo,
+        done: payload.done,
+    };
+    let content_json = serde_json::to_string(&content)
+        .unwrap_or_else(|error| panic!("serde_json couldn't encode Checkboxes content: {error:?}"));
+    let result = query!(
+        r#"
+        UPDATE todos
+        SET content = ?,
+            title = ?
+        WHERE id=?
+        "#,
+        content_json,
+        payload.title,
+        id,
+    )
+    .execute(&*pool)
+    .await;
+    tracing::info!("patch_todo_checkboxes: {result:?}");
 
     match result {
         Ok(update_result) if update_result.rows_affected() > 0 => Ok(StatusCode::NO_CONTENT), // 204 No Content
@@ -426,7 +465,7 @@ async fn checkboxes_insert_item(
     let Some(checkboxes) = todo.checkboxes() else {
         return Err(StatusCode::INTERNAL_SERVER_ERROR);
     };
-    update_checkboxes(State(pool), todo.id, checkboxes.to_owned()).await
+    patch_checkboxes(State(pool), todo.id, checkboxes.to_owned()).await
 }
 
 async fn checkboxes_remove_item(
@@ -445,9 +484,9 @@ async fn checkboxes_remove_item(
     let Some(checkboxes) = todo.checkboxes() else {
         return Err(StatusCode::INTERNAL_SERVER_ERROR);
     };
-    update_checkboxes(State(pool), todo.id, checkboxes.to_owned()).await
+    patch_checkboxes(State(pool), todo.id, checkboxes.to_owned()).await
 }
-async fn update_checkboxes(
+async fn patch_checkboxes(
     State(pool): State<Arc<SqlitePool>>,
     id: i64,
     content: Checkboxes,

@@ -50,8 +50,7 @@ ul#todo-list {
   cursor: pointer;
 }
 
-.todo h2,
-.todo span {
+.todo-title {
   margin: 0;
   color: #f38ba8;
   /* Pastel pink */
@@ -134,20 +133,24 @@ main {
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
+input[type="text"] {
+  flex: 1;
+}
+
 input[type="text"],
 textarea {
-  width: 100%;
-  padding: 10px;
-  margin-top: 10px;
   border: none;
-  border-radius: 5px;
-  background-color: #3e3e4e;
+  background-color: #32324a;
   color: #ffffff;
 }
 
 textarea {
   height: 150px;
   resize: none;
+  border-radius: 5px;
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
 }
 
 /* Checkbox Todo */
@@ -168,14 +171,17 @@ ul li {
   padding: 10px;
   margin: 5px 0;
   border-radius: 5px;
+  display: flex;
 }
 
 .todo-text {
-  flex-grow: 1;
+  display: inline;
+  /* flex-grow: 1; */
   color: #e0e0e0;
 }
 
 .done-text {
+  display: inline;
   flex-grow: 1;
   color: #7f849c;
   text-decoration: line-through;

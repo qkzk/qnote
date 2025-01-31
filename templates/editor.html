@@ -20,25 +20,25 @@
     {% when Content::Text with (text) %}
     <!-- Text Todo Editor -->
     <section id="text-editor">
-      <h2>Text Todo</h2>
+      <h2 class="todo-title">Text</h2>
       <input type="text" id="text-title" placeholder="Title" value="{{ todo.title }}">
-      <textarea id=" text-content" placeholder="Write your todo here...">{{ text }}</textarea>
+      <textarea id="text-content" placeholder="Write your todo here...">{{ text }}</textarea>
     </section>
 
     {% when Content::Checkboxes with (checkbox) %}
     <!-- Checkbox Todo Editor -->
     <section id="checkbox-editor">
-      <h2>Checkbox Todo</h2>
+      <h2>Checkbox</h2>
       <input type="text" id="checkbox-title" placeholder="Title" value="{{ todo.title }}">
 
       <h3>Todo</h3>
-      <ul id=" todo-list">
+      <ul id="todo-list">
         {% for (index,item) in checkbox.todo.iter().enumerate() %}
         <li id="li-todo-{{ index }}">
           <input type="checkbox" class="move-to-done">
-          <span class="todo-text">{{ item }}</span>
           <button class="move-up">▲</button>
           <button class="move-down">▼</button>
+          <input type="text" class="todo-text" value="{{ item }}">
         </li>
         {% endfor %}
       </ul>
@@ -48,9 +48,7 @@
         {% for (index, item) in checkbox.done.iter().enumerate() %}
         <li id="li-done-{{ index }}">
           <input type="checkbox" class="move-to-todo" checked>
-          <span class="done-text">{{ item }}</span>
-          <button class="move-up">▲</button>
-          <button class="move-down">▼</button>
+          <input type="text" class="done-text" value="{{ item }}">
         </li>
         {% endfor %}
       </ul>
@@ -78,6 +76,127 @@
             d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z" />
         </svg> </button></a>
   </footer>
+
+  <script>
+    document.getElementById("save-todo").addEventListener("click", function () {
+      const todoId = this.classList[0]; // Get todo ID from button's class
+      const title = document.getElementById("text-title")?.value || document.getElementById("checkbox-title")?.value;
+      const contentType = document.getElementById("text-title") ? "Text" : "Checkboxes";
+
+      let content;
+      let route;
+      let payload;
+      if (contentType === "Text") {
+        route = "patch_todo_text";
+        content = document.getElementById("text-content").value;
+        payload = {
+          title: title,
+          content: content,
+        };
+      } else {
+        route = "patch_todo_checkboxes";
+        const todoItems = Array.from(document.querySelectorAll("#todo-list .todo-text")).map(el => el.value);
+        const doneItems = Array.from(document.querySelectorAll("#done-list .done-text")).map(el => el.value);
+        payload = {
+          title: title,
+          todo: todoItems,
+          done: doneItems,
+        };
+      }
+
+      // Create the request payload
+
+      // Send the update via fetch
+      fetch(`/api/${route}/${todoId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      })
+        .then(response => {
+          if (!response.ok) {
+            alert("Error saving todo.");
+          }
+        })
+        .catch(error => console.error("Error:", error));
+    });
+    document.getElementById("add-item").addEventListener("click", function () {
+      const todoList = document.getElementById("todo-list");
+      if (!todoList) return;
+
+      // Determine the next available index
+      const nextIndex = todoList.children.length;
+
+      // Create a new list item
+      const newItem = document.createElement("li");
+      newItem.id = `li-todo-${nextIndex}`; // Assign unique ID
+
+      // Create checkbox input
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.classList.add("move-to-done");
+
+      // Create move up button
+      const moveUpButton = document.createElement("button");
+      moveUpButton.classList.add("move-up");
+      moveUpButton.textContent = "▲";
+
+      // Create move down button
+      const moveDownButton = document.createElement("button");
+      moveDownButton.classList.add("move-down");
+      moveDownButton.textContent = "▼";
+
+      // Create text input for the todo item
+      const textInput = document.createElement("input");
+      textInput.type = "text";
+      textInput.classList.add("todo-text");
+      textInput.placeholder = "New item";
+
+      // Append elements to the list item
+      newItem.appendChild(checkbox);
+      newItem.appendChild(moveUpButton);
+      newItem.appendChild(moveDownButton);
+      newItem.appendChild(textInput);
+
+      // Append the new list item to the todo list
+      todoList.appendChild(newItem);
+    });
+
+    function move_item(event) {
+      const target = event.target;
+
+      // Handle Move Up
+      if (target.classList.contains("move-up")) {
+        const li = target.closest("li");
+        if (!li || li.previousElementSibling === null) return; // Don't move if it's the first item
+
+        li.parentNode.insertBefore(li, li.previousElementSibling);
+        updateTodoListIds("todo-list", "todo");
+      }
+
+      // Handle Move Down
+      if (target.classList.contains("move-down")) {
+        const li = target.closest("li");
+        if (!li || li.nextElementSibling === null) return; // Don't move if it's the last item
+
+        li.parentNode.insertBefore(li.nextElementSibling, li);
+        updateTodoListIds("todo-list", "todo");
+      }
+    }
+    document.getElementById("todo-list").addEventListener("click", move_item);
+
+    // Function to update IDs after reordering
+    function updateTodoListIds(list_id, list_name) {
+      const todoList = document.getElementById(list_id);
+      Array.from(todoList.children).forEach((li, index) => {
+        li.id = `li-${list_name}-${index}`;
+      });
+    }
+
+
+
+  </script>
 </body>
 
 </html>
