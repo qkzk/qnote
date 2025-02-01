@@ -91,14 +91,11 @@ pub async fn serve() {
             "/api/patch_todo_checkboxes/{id}",
             patch(patch_todo_checkboxes),
         )
-        .route(
-            "/checkboxes_insert_item/{id}",
-            patch(checkboxes_insert_item),
-        )
-        .route(
-            "/checkboxes_remove_item/{id}",
-            delete(checkboxes_remove_item),
-        )
+        .route("/checkboxes_insert_item/{id}", get(checkboxes_insert_item))
+        .route("/delete_todo_item/{id}/{index}", get(delete_todo_item))
+        .route("/delete_done_item/{id}/{index}", get(delete_done_item))
+        .route("/move_to_done/{id}/{index}", get(move_to_done))
+        .route("/move_to_todo/{id}/{index}", get(move_to_todo))
         .nest_service("/static", ServeDir::new("static")) // Serve static files
         .with_state(shared_pool);
 
@@ -452,40 +449,92 @@ async fn patch_todo_checkboxes(
 async fn checkboxes_insert_item(
     State(pool): State<Arc<SqlitePool>>,
     Path(id): Path<u32>,
-    Json(payload): Json<String>,
-) -> Result<StatusCode, StatusCode> {
+) -> Redirect {
     tracing::info!("checkboxes_insert_item: id {id}");
     let todo = get_todo_by_id(State(pool.clone()), Path(id)).await;
     tracing::info!("checkboxes_insert_item found id {id}: todo {todo:#?}");
-    let mut todo = match todo {
-        Ok(todo) => todo,
-        Err(_) => return Err(StatusCode::NOT_FOUND),
-    };
-    todo.push_item(payload);
-    let Some(checkboxes) = todo.checkboxes() else {
-        return Err(StatusCode::INTERNAL_SERVER_ERROR);
-    };
-    patch_checkboxes(State(pool), todo.id, checkboxes.to_owned()).await
+    if let Ok(mut todo) = todo {
+        todo.push_empty_item();
+        if let Some(checkboxes) = todo.checkboxes() {
+            let _ = patch_checkboxes(State(pool.clone()), todo.id, checkboxes.to_owned()).await;
+        }
+    }
+    let uri = format!("/edit/{id}");
+    tracing::info!("checkboxes_insert_item redirect to {uri}");
+    Redirect::to(&uri)
 }
 
-async fn checkboxes_remove_item(
+async fn delete_todo_item(
     State(pool): State<Arc<SqlitePool>>,
-    Path(id): Path<u32>,
-    Json(payload): Json<String>,
-) -> Result<StatusCode, StatusCode> {
-    tracing::info!("checkboxes_remove_item: id {id}");
+    Path((id, index)): Path<(u32, u32)>,
+) -> Redirect {
+    tracing::info!("delete_todo_item: id {id}");
     let todo = get_todo_by_id(State(pool.clone()), Path(id)).await;
-    tracing::info!("checkboxes_remove_item found id {id}: todo {todo:#?}");
-    let mut todo = match todo {
-        Ok(todo) => todo,
-        Err(_) => return Err(StatusCode::NOT_FOUND),
+    tracing::info!("delete_todo_item found id {id}: todo {todo:#?}");
+    if let Ok(mut todo) = todo {
+        todo.delete_todo_item(index as usize);
+        if let Some(checkboxes) = todo.checkboxes() {
+            let _ = patch_checkboxes(State(pool), todo.id, checkboxes.to_owned()).await;
+        };
     };
-    todo.remove_item(payload);
-    let Some(checkboxes) = todo.checkboxes() else {
-        return Err(StatusCode::INTERNAL_SERVER_ERROR);
-    };
-    patch_checkboxes(State(pool), todo.id, checkboxes.to_owned()).await
+    let uri = format!("/edit/{id}");
+    tracing::info!("delete_todo_item redirect to {uri}");
+    Redirect::to(&uri)
 }
+
+async fn delete_done_item(
+    State(pool): State<Arc<SqlitePool>>,
+    Path((id, index)): Path<(u32, u32)>,
+) -> Redirect {
+    tracing::info!("delete_done_item: id {id}");
+    let todo = get_todo_by_id(State(pool.clone()), Path(id)).await;
+    tracing::info!("delete_done_item found id {id}: todo {todo:#?}");
+    if let Ok(mut todo) = todo {
+        todo.delete_done_item(index as usize);
+        if let Some(checkboxes) = todo.checkboxes() {
+            let _ = patch_checkboxes(State(pool), todo.id, checkboxes.to_owned()).await;
+        };
+    };
+    let uri = format!("/edit/{id}");
+    tracing::info!("delete_done_item redirect to {uri}");
+    Redirect::to(&uri)
+}
+
+async fn move_to_done(
+    State(pool): State<Arc<SqlitePool>>,
+    Path((id, index)): Path<(u32, u32)>,
+) -> Redirect {
+    tracing::info!("move_to_done: id {id}");
+    let todo = get_todo_by_id(State(pool.clone()), Path(id)).await;
+    tracing::info!("move_to_done found id {id}: todo {todo:#?}");
+    if let Ok(mut todo) = todo {
+        todo.move_to_done(index as usize);
+        if let Some(checkboxes) = todo.checkboxes() {
+            let _ = patch_checkboxes(State(pool), todo.id, checkboxes.to_owned()).await;
+        };
+    };
+    let uri = format!("/edit/{id}");
+    tracing::info!("move_to_done redirect to {uri}");
+    Redirect::to(&uri)
+}
+async fn move_to_todo(
+    State(pool): State<Arc<SqlitePool>>,
+    Path((id, index)): Path<(u32, u32)>,
+) -> Redirect {
+    tracing::info!("move_to_todo: id {id}");
+    let todo = get_todo_by_id(State(pool.clone()), Path(id)).await;
+    tracing::info!("move_to_todo found id {id}: todo {todo:#?}");
+    if let Ok(mut todo) = todo {
+        todo.move_to_todo(index as usize);
+        if let Some(checkboxes) = todo.checkboxes() {
+            let _ = patch_checkboxes(State(pool), todo.id, checkboxes.to_owned()).await;
+        };
+    };
+    let uri = format!("/edit/{id}");
+    tracing::info!("move_to_todo redirect to {uri}");
+    Redirect::to(&uri)
+}
+
 async fn patch_checkboxes(
     State(pool): State<Arc<SqlitePool>>,
     id: i64,

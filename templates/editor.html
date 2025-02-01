@@ -35,24 +35,34 @@
       <ul id="todo-list">
         {% for (index,item) in checkbox.todo.iter().enumerate() %}
         <li id="li-todo-{{ index }}">
-          <input type="checkbox" class="move-to-done">
+          <input type="checkbox" class="move-to-done" id="move-to-done-{{ index }}">
           <button class="move-up">▲</button>
           <button class="move-down">▼</button>
+          <a href="/delete_todo_item/{{ todo.id }}/{{ index }}">
+            <button class="delete-item">
+              x
+            </button>
+          </a>
           <input type="text" class="todo-text" value="{{ item }}">
         </li>
         {% endfor %}
       </ul>
-
+      <a href="/checkboxes_insert_item/{{ todo.id }}">
+        <button id="add-item">+ Add Item</button>
+      </a>
       <ul id="done-list">
         {% for (index, item) in checkbox.done.iter().enumerate() %}
         <li id="li-done-{{ index }}">
-          <input type="checkbox" class="move-to-todo" checked>
+          <input type="checkbox" class="move-to-todo" id="move-to-todo-{{ index }}" checked>
+          <a href=" /delete_done_item/{{ todo.id }}/{{ index }}">
+            <button class="delete-item">
+              x
+            </button>
+          </a>
           <input type="text" class="done-text" value="{{ item }}">
         </li>
         {% endfor %}
       </ul>
-
-      <button id="add-item">+ Add Item</button>
     </section>
 
     {% endmatch %}
@@ -127,47 +137,6 @@
         })
         .catch(error => console.error("Error:", error));
     });
-    document.getElementById("add-item").addEventListener("click", function () {
-      const todoList = document.getElementById("todo-list");
-      if (!todoList) return;
-
-      // Determine the next available index
-      const nextIndex = todoList.children.length;
-
-      // Create a new list item
-      const newItem = document.createElement("li");
-      newItem.id = `li-todo-${nextIndex}`; // Assign unique ID
-
-      // Create checkbox input
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.classList.add("move-to-done");
-
-      // Create move up button
-      const moveUpButton = document.createElement("button");
-      moveUpButton.classList.add("move-up");
-      moveUpButton.textContent = "▲";
-
-      // Create move down button
-      const moveDownButton = document.createElement("button");
-      moveDownButton.classList.add("move-down");
-      moveDownButton.textContent = "▼";
-
-      // Create text input for the todo item
-      const textInput = document.createElement("input");
-      textInput.type = "text";
-      textInput.classList.add("todo-text");
-      textInput.placeholder = "New item";
-
-      // Append elements to the list item
-      newItem.appendChild(checkbox);
-      newItem.appendChild(moveUpButton);
-      newItem.appendChild(moveDownButton);
-      newItem.appendChild(textInput);
-
-      // Append the new list item to the todo list
-      todoList.appendChild(newItem);
-    });
 
     function move_item(event) {
       const target = event.target;
@@ -202,6 +171,20 @@
 
 
 
+    {% match todo.content %}
+    {% when Content::Text with (text) %}
+    {% when Content::Checkboxes with (checkbox) %}
+    {% for (index, item) in checkbox.todo.iter().enumerate() %}
+    document.getElementById("move-to-done-{{index}}").addEventListener("click", function () {
+      window.open("/move_to_done/{{ todo.id }}/{{ index }}", "_self");
+    });
+    {% endfor %}
+    {% for (index, item) in checkbox.done.iter().enumerate() %}
+    document.getElementById("move-to-todo-{{index}}").addEventListener("click", function () {
+      window.open("/move_to_todo/{{ todo.id }}/{{ index }}", "_self");
+    });
+    {% endfor %}
+    {% endmatch %}
   </script>
 </body>
 

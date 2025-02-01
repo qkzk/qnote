@@ -190,7 +190,8 @@ input[type="checkbox"] {
 }
 
 button.move-up,
-button.move-down {
+button.move-down,
+button.delete-item {
   background: none;
   border: none;
   color: #b4befe;

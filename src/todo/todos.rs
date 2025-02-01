@@ -47,15 +47,15 @@ impl Checkboxes {
             || self.done.iter().any(|item| item.contains(key))
     }
 
-    fn set_done(&mut self, index: usize) {
+    fn move_to_done(&mut self, index: usize) {
         if index >= self.todo.len() {
             return;
         }
         let item = self.todo.remove(index);
-        self.done.push(item);
+        self.done.insert(0, item);
     }
 
-    fn set_todo(&mut self, index: usize) {
+    fn move_to_todo(&mut self, index: usize) {
         if index >= self.done.len() {
             return;
         }
@@ -139,29 +139,48 @@ impl Todo {
         }
     }
 
-    pub fn push_item(&mut self, item: String) {
+    pub fn push_empty_item(&mut self) {
         match &mut self.content {
             Content::Text(_) => (),
-            Content::Checkboxes(ref mut checks) => checks.push(item),
+            Content::Checkboxes(ref mut checks) => checks.push("".to_string()),
         }
     }
 
-    pub fn remove_item(&mut self, item: String) {
+    pub fn delete_todo_item(&mut self, index: usize) {
         match &mut self.content {
             Content::Text(_) => (),
             Content::Checkboxes(ref mut checks) => {
-                checks.todo = checks
-                    .todo
-                    .clone()
-                    .into_iter()
-                    .filter(|elt| *elt != item)
-                    .collect();
-                checks.done = checks
-                    .done
-                    .clone()
-                    .into_iter()
-                    .filter(|elt| *elt != item)
-                    .collect();
+                if index < checks.todo.len() {
+                    checks.todo.remove(index);
+                };
+            }
+        }
+    }
+
+    pub fn delete_done_item(&mut self, index: usize) {
+        match &mut self.content {
+            Content::Text(_) => (),
+            Content::Checkboxes(ref mut checks) => {
+                if index < checks.done.len() {
+                    checks.done.remove(index);
+                };
+            }
+        }
+    }
+
+    pub fn move_to_done(&mut self, index: usize) {
+        match &mut self.content {
+            Content::Text(_) => (),
+            Content::Checkboxes(ref mut checks) => {
+                checks.move_to_done(index);
+            }
+        }
+    }
+    pub fn move_to_todo(&mut self, index: usize) {
+        match &mut self.content {
+            Content::Text(_) => (),
+            Content::Checkboxes(ref mut checks) => {
+                checks.move_to_todo(index);
             }
         }
     }
