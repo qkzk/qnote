@@ -51,11 +51,11 @@
       </a>
       <ul id="done-list">
         {% for (index, item) in checkbox.done.iter().enumerate() %}
-        <li id="li-done-{{ index }}">
+        <li id="li-done-{{ index }}" class="todo-item">
           <input type="checkbox" class="move-to-todo" id="move-to-todo-{{ index }}" checked>
-          <button class="delete-item" id="delete_done_item_{{index}}">x</button>
           <span contenteditable="plaintext-only" class="editable done-text" spellcheck="false"
-            data-placeholder="Type something...">{{ item }}</span>
+            data-placeholder="Type some item...">{{ item }}</span>
+          <button class="delete-item" id="delete_done_item_{{index}}">x</button>
         </li>
         {% endfor %}
       </ul>
@@ -107,8 +107,8 @@
         };
       } else {
         route = "patch_todo_checkboxes";
-        const todoItems = Array.from(document.querySelectorAll("#todo-list .todo-text")).map(el => el.value);
-        const doneItems = Array.from(document.querySelectorAll("#done-list .done-text")).map(el => el.value);
+        const todoItems = Array.from(document.querySelectorAll("#todo-list .editable")).map(el => el.innerText);
+        const doneItems = Array.from(document.querySelectorAll("#done-list .editable")).map(el => el.innerText);
         payload = {
           title: title,
           todo: todoItems,

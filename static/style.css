@@ -205,7 +205,6 @@ ul li {
   width: 100%;
   min-height: 10px;
   max-height: 300px;
-  /* Prevent it from growing indefinitely */
   overflow-y: hidden;
   resize: none;
   color: #e0e0e0;
@@ -234,7 +233,6 @@ button.delete-item {
 button.delete-item {
   position: relative;
   right: 12px;
-  top: 5px;
 }
 
 
