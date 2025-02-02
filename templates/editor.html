@@ -20,9 +20,11 @@
     {% when Content::Text with (text) %}
     <!-- Text Todo Editor -->
     <section class="text-editor">
-      <h2 class="todo-title">Text</h2>
-      <input type="text" id="text-title" class="todo-text" placeholder="Title" value="{{ todo.title }}">
-      <textarea id="text-content" class="todo-text" placeholder="Write your todo here...">{{ text }}</textarea>
+      <h3 class="todo-title">
+        <input type="text" id="text-title" class="todo-text" placeholder="Title" value="{{ todo.title }}">
+      </h3>
+      <div contenteditable="plaintext-only" class="editable" spellcheck="false" data-placeholder="Type some item...">{{
+        text }}</div>
     </section>
 
     {% when Content::Checkboxes with (checkbox) %}
@@ -34,16 +36,13 @@
 
       <ul id="todo-list">
         {% for (index,item) in checkbox.todo.iter().enumerate() %}
-        <li id="li-todo-{{ index }}">
+        <li id="li-todo-{{ index }}" class="todo-item">
           <input type="checkbox" class="move-to-done" id="move-to-done-{{ index }}">
           <button class="move-up">▲</button>
           <button class="move-down">▼</button>
-          <a href="/delete_todo_item/{{ todo.id }}/{{ index }}">
-            <button class="delete-item">
-              x
-            </button>
-          </a>
-          <input type="text" class="todo-text" value="{{ item }}">
+          <span contenteditable="plaintext-only" class="editable" spellcheck="false"
+            data-placeholder="Type some item...">{{ item }}</span>
+          <button class="delete-item" id="delete_todo_item_{{index}}">x</button>
         </li>
         {% endfor %}
       </ul>
@@ -54,12 +53,9 @@
         {% for (index, item) in checkbox.done.iter().enumerate() %}
         <li id="li-done-{{ index }}">
           <input type="checkbox" class="move-to-todo" id="move-to-todo-{{ index }}" checked>
-          <a href=" /delete_done_item/{{ todo.id }}/{{ index }}">
-            <button class="delete-item">
-              x
-            </button>
-          </a>
-          <input type="text" class="done-text" value="{{ item }}">
+          <button class="delete-item" id="delete_done_item_{{index}}">x</button>
+          <span contenteditable="plaintext-only" class="editable done-text" spellcheck="false"
+            data-placeholder="Type something...">{{ item }}</span>
         </li>
         {% endfor %}
       </ul>
@@ -159,7 +155,12 @@
         updateTodoListIds("todo-list", "todo");
       }
     }
+
+    {% match todo.content %}
+    {% when Content::Text with (text) %}
+    {% when Content::Checkboxes with (checkbox) %}
     document.getElementById("todo-list").addEventListener("click", move_item);
+    {% endmatch %}
 
     // Function to update IDs after reordering
     function updateTodoListIds(list_id, list_name) {
@@ -178,10 +179,16 @@
     document.getElementById("move-to-done-{{index}}").addEventListener("click", function () {
       window.open("/move_to_done/{{ todo.id }}/{{ index }}", "_self");
     });
+    document.getElementById("delete_todo_item_{{ index }}").addEventListener("click", function () {
+      window.open("/delete_todo_item/{{ todo.id }}/{{ index }}", "_self");
+    });
     {% endfor %}
     {% for (index, item) in checkbox.done.iter().enumerate() %}
     document.getElementById("move-to-todo-{{index}}").addEventListener("click", function () {
       window.open("/move_to_todo/{{ todo.id }}/{{ index }}", "_self");
+    });
+    document.getElementById("delete_done_item_{{ index }}").addEventListener("click", function () {
+      window.open("/delete_done_item/{{ todo.id }}/{{ index }}", "_self");
     });
     {% endfor %}
     {% endmatch %}

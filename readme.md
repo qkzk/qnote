@@ -15,14 +15,9 @@ Simple text notes with (or without ?) markdown formating
 Simple checkboxes which you can validate (it moves the item to the bottom)
 When you type an item, already checked one are proposed to completion and you can pick them.
 
-### Images notes 
-
-Join an image to your note 
-
 ## Welcome screen 
 
 Your notes are sorted and showed to you in basic cards.
-You can move the cards around
 
 ## Manage your notes 
 
@@ -36,5 +31,5 @@ Notes are saved to a simple SQLite database
 
 ## Backend fronted
 
-- Backend is a Web API with token authentification through cookies
+- Backend is a Web API
 - Web client 

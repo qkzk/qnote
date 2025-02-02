@@ -1,33 +1,22 @@
 # TODO 
 
-- [ ] use more Checkboxes methods 
-- [ ] when do we call the API ?
-- [ ] I should start a basic client...
 
-- list 
-- find by id
-- post new todo 
-- delete todo 
-- update todo
+## API 
 
-all other methods are client side
+- archive
+- search 
 
+## Web
 
-# Server
+- search
+- archive 
+- drag & drop
+- delete icon hover
+- h2 title for text node
+- remove card around titles in index
 
-## Endpoints matching actions 
-
-### Checkboxes 
-
-- swap position
-- set done 
-- set todo 
-
-
-## Pagination
-
-# Clients 
 
 ## Neovim plugin
 
-## Web
+- usefull ?
+- interface ?
