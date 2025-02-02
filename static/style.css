@@ -5,9 +5,7 @@
   --dark4: #3e3e4e;
   --dark5: #7f849c;
   --bluey: #b4befe;
-  --lilac1: #cba6f7;
-  --lilac2: #b99fe3;
-  --red: #f38ba8;
+  --lilac: #b99fe3;
   --white: #e0e0e0;
 }
 
@@ -30,7 +28,6 @@ body {
 }
 
 h3 {
-  color: var(--red);
   margin-top: 20px;
 }
 
@@ -231,7 +228,7 @@ button.delete-item:hover,
 .button_modify:hover,
 #save-todo:hover,
 #add-item:hover {
-  color: var(--lilac2);
+  color: var(--lilac);
 }
 
 input[type="checkbox"] {
