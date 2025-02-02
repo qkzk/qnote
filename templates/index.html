@@ -93,6 +93,16 @@
     window.open("/edit/{{ todo.id }}", "_self");
   });
   {% endfor %}
+
+  document.getElementById("search").addEventListener("input", function () {
+    let query = this.value.trim().toLowerCase();
+    let items = document.querySelectorAll("#todo-list li");
+
+    items.forEach(item => {
+      let text = item.textContent.toLowerCase();
+      item.style.display = text.includes(query) ? "block" : "none";
+    });
+  });
 </script>
 
 </html>

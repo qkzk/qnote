@@ -1,7 +1,20 @@
+:root {
+  --dark: #28283a;
+  --dark2: #1e1e2e;
+  --grey2: #2e2e3e;
+  --black: #3e3e4e;
+  --grey: #7f849c;
+  --red: #f38ba8;
+  --pink: #cba6f7;
+  --lilac-hover: #b99fe3;
+  --lilac: #b4befe;
+  --white: #e0e0e0;
+}
+
 body {
   font-family: Arial, sans-serif;
-  background-color: #1e1e2e;
-  color: #e0e0e0;
+  background-color: var(--dark2);
+  color: var(--white);
   margin: 0;
   padding: 0;
   display: flex;
@@ -12,7 +25,7 @@ body {
 
 
 .h1 {
-  color: #cba6f7;
+  color: var(--pink);
   font-size: 200%;
   margin: 0;
 }
@@ -23,8 +36,8 @@ body {
   margin-top: 10px;
   border: none;
   border-radius: 5px;
-  background-color: #3e3e4e;
-  color: #ffffff;
+  background-color: var(--black);
+  color: var(--white);
 }
 
 /* Main content */
@@ -41,17 +54,16 @@ ul#todo-list {
 }
 
 .todo {
-  background-color: #28283a;
+  background-color: var(--dark);
   padding: 15px;
   margin: 10px 0;
   border-radius: 8px;
-  /* box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); */
   cursor: pointer;
 }
 
 .todo-title {
   margin: 0;
-  color: #f38ba8;
+  color: var(--red);
   /* Pastel pink */
 }
 
@@ -67,13 +79,13 @@ footer {
   width: 100%;
   text-align: center;
   padding: 10px 0;
-  background-color: #2e2e3e;
+  background-color: var(--grey2);
 }
 
 .button_modify {
   padding: 10px 20px;
-  background-color: #b4befe;
-  color: #1e1e2e;
+  background-color: var(--lilac);
+  color: var(--dark2);
   border: none;
   border-radius: 5px;
   cursor: pointer;
@@ -86,13 +98,13 @@ header {
   width: 100%;
   padding: 15px;
   text-align: center;
-  background-color: #2e2e3e;
+  background-color: var(--grey2);
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
   position: relative;
 }
 
 h1 {
-  color: #cba6f7;
+  color: var(--pink);
   margin: 0;
 }
 
@@ -101,7 +113,7 @@ h1 {
   left: 20px;
   top: 50%;
   transform: translateY(-50%);
-  color: #b4befe;
+  color: var(--lilac);
   text-decoration: none;
   font-size: 1.2em;
 }
@@ -120,7 +132,7 @@ main {
 /* Text Editor */
 .text-editor,
 .checkbox-editor {
-  background-color: #28283a;
+  background-color: var(--dark);
   padding: 15px;
   margin: 10px 0;
   border-radius: 8px;
@@ -131,9 +143,8 @@ main {
 input[type="text"] {
   flex: 1;
   border: none;
-  background-color: #28283a;
+  background-color: var(--dark);
   outline: 0px solid transparent;
-  /* color: #ffffff; */
 }
 
 textarea {
@@ -141,7 +152,7 @@ textarea {
   width: 100%;
   outline: 0px solid transparent;
   border: none;
-  background-color: #28283a;
+  background-color: var(--dark);
 }
 
 #text-content {
@@ -156,7 +167,7 @@ textarea {
 
 .editable {
   outline: 0px solid transparent;
-  background-color: #28283a;
+  background-color: var(--dark);
   border: none;
   flex: 1;
   min-height: 20px;
@@ -172,7 +183,7 @@ textarea {
 
 #checkbox-title,
 #text-title {
-  color: #f38ba8;
+  color: var(--red);
   padding: 5px;
   font-size: 150%;
 }
@@ -181,13 +192,12 @@ textarea {
 .todo-item {
   display: flex;
   align-items: center;
-  /* Align elements vertically */
   gap: 8px;
 }
 
 /* Checkbox Todo */
 h3 {
-  color: #f38ba8;
+  color: var(--red);
   margin-top: 20px;
 }
 
@@ -209,11 +219,11 @@ ul li {
   max-height: 300px;
   overflow-y: hidden;
   resize: none;
-  color: #e0e0e0;
+  color: var(--white);
 }
 
 .done-text {
-  color: #7f849c;
+  color: var(--grey);
   text-decoration: line-through;
 }
 
@@ -226,7 +236,7 @@ button.move-down,
 button.delete-item {
   background: none;
   border: none;
-  color: #b4befe;
+  color: var(--lilac);
   font-size: 1.2em;
   cursor: pointer;
   margin-left: 5px;
@@ -244,7 +254,7 @@ buttom.delete-item:hover,
 .button_modify:hover,
 #save-todo:hover,
 #add-item:hover {
-  color: #b99fe3;
+  color: var(--lilac-hover);
 }
 
 #add-item {
@@ -252,8 +262,8 @@ buttom.delete-item:hover,
   width: 100%;
   padding: 10px;
   margin-top: 10px;
-  background-color: #cba6f7;
-  color: #1e1e2e;
+  background-color: var(--pink);
+  color: var(--dark2);
   border: none;
   border-radius: 5px;
   cursor: pointer;
@@ -262,8 +272,8 @@ buttom.delete-item:hover,
 
 #save-todo {
   padding: 10px 20px;
-  background-color: #b4befe;
-  color: #1e1e2e;
+  background-color: var(--lilac);
+  color: var(--dark2);
   border: none;
   border-radius: 5px;
   cursor: pointer;
