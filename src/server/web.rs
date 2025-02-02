@@ -18,21 +18,21 @@ use sqlx::{
 use tower_http::services::ServeDir;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::todo::{self, Checkboxes, Content, EditTemplate, IndexTemplate};
+use crate::todo::{self, Checkboxes, EditTemplate, IndexTemplate};
 
 const DEFAULT_ADDR: &str = "0.0.0.0:7777";
 const DDB_PATH: &str = "sqlite:todos.db";
 
 const QUERY_FETCH_TODOS: &str = "
-        SELECT id, title, kind, content, archived
-        FROM todos 
-        WHERE archived=FALSE;
-        ";
+    SELECT id, title, kind, content, archived
+    FROM todos 
+    WHERE archived=FALSE;
+    ";
 const QUERY_FETCH_ARCHIVED: &str = "
-        SELECT id, title, kind, content, archived
-        FROM todos 
-        WHERE archived=TRUE;
-        ";
+    SELECT id, title, kind, content, archived
+    FROM todos 
+    WHERE archived=TRUE;
+    ";
 const QUERY_FETCH_TODO_BY_ID: &str = "
     SELECT id, title, kind, content, archived
     FROM todos
@@ -86,9 +86,14 @@ pub async fn serve() {
         .route("/new_text", get(new_text))
         .route("/new_checkbox", get(new_checkbox))
         .route("/delete/{id}", get(delete_todo))
+        .route("/archive_todo/{id}", get(archive_todo))
+        .route("/checkboxes_insert_item/{id}", get(checkboxes_insert_item))
+        .route("/delete_todo_item/{id}/{index}", get(delete_todo_item))
+        .route("/delete_done_item/{id}/{index}", get(delete_done_item))
+        .route("/move_to_done/{id}/{index}", get(move_to_done))
+        .route("/move_to_todo/{id}/{index}", get(move_to_todo))
         .route("/api/get_todos", get(get_todos))
         .route("/api/get_todo_by_id/{id}", get(get_todo_by_id))
-        .route("/api/search/{key}", get(search))
         .route("/api/post_text", post(post_text))
         .route("/api/post_checkboxes", post(post_checkboxes))
         .route("/api/delete_todo/{id}", delete(delete_todo_by_id))
@@ -98,11 +103,6 @@ pub async fn serve() {
             "/api/patch_todo_checkboxes/{id}",
             patch(patch_todo_checkboxes),
         )
-        .route("/checkboxes_insert_item/{id}", get(checkboxes_insert_item))
-        .route("/delete_todo_item/{id}/{index}", get(delete_todo_item))
-        .route("/delete_done_item/{id}/{index}", get(delete_done_item))
-        .route("/move_to_done/{id}/{index}", get(move_to_done))
-        .route("/move_to_todo/{id}/{index}", get(move_to_todo))
         .nest_service("/static", ServeDir::new("static")) // Serve static files
         .with_state(shared_pool);
 
@@ -122,7 +122,10 @@ pub async fn serve() {
 
 async fn show_archived(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
     let todos = fetch_todos(State(pool), true).await;
-    let template = IndexTemplate { todos };
+    let template = IndexTemplate {
+        todos,
+        is_archived: true,
+    };
     Html(
         template
             .render()
@@ -132,7 +135,10 @@ async fn show_archived(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
 
 async fn show_todos(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
     let todos = fetch_todos(State(pool), false).await;
-    let template = IndexTemplate { todos };
+    let template = IndexTemplate {
+        todos,
+        is_archived: false,
+    };
     Html(
         template
             .render()
@@ -229,36 +235,6 @@ async fn get_todo_by_id(
     Ok(Json(todo))
 }
 
-async fn search(
-    State(pool): State<Arc<SqlitePool>>,
-    Path(key): Path<String>,
-) -> Result<Json<Vec<todo::Todo>>, StatusCode> {
-    tracing::info!("search");
-    let search_pattern = format!("%{key}%");
-
-    let mut query_builder = QueryBuilder::new(
-        r#"
-    SELECT id, title, kind, content, archived
-    FROM todos
-    WHERE
-    "#,
-    );
-
-    query_builder
-        .push("title LIKE ")
-        .push_bind(search_pattern.clone());
-    query_builder
-        .push(" OR content LIKE ")
-        .push_bind(search_pattern);
-
-    let query = query_builder.build_query_as::<todo::Todo>();
-    let todos = query.fetch_all(&*pool).await;
-    tracing::info!("search: {todos:#?}");
-    match todos {
-        Ok(todos) => Ok(Json(todos)),
-        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
-    }
-}
 async fn post_text(
     State(pool): State<Arc<SqlitePool>>,
     Json(payload): Json<CreateTextTodo>,
@@ -352,6 +328,13 @@ async fn delete_todo(State(pool): State<Arc<SqlitePool>>, Path(id): Path<u32>) -
     delete_todo_by_id(State(pool.clone()), Path(id))
         .await
         .unwrap_or_default();
+    Redirect::permanent("/")
+}
+
+async fn archive_todo(State(pool): State<Arc<SqlitePool>>, Path(id): Path<u32>) -> Redirect {
+    tracing::info!("archive_todo: id {id}");
+    let r = toggle_archived(State(pool.clone()), Path(id)).await;
+    println!("{r:#?}");
     Redirect::permanent("/")
 }
 

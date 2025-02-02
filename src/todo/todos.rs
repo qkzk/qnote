@@ -42,11 +42,6 @@ pub struct Checkboxes {
 }
 
 impl Checkboxes {
-    fn contains(&self, key: &str) -> bool {
-        self.todo.iter().any(|item| item.contains(key))
-            || self.done.iter().any(|item| item.contains(key))
-    }
-
     fn move_to_done(&mut self, index: usize) {
         if index >= self.todo.len() {
             return;
@@ -65,28 +60,6 @@ impl Checkboxes {
 
     fn push(&mut self, item: String) {
         self.todo.push(item);
-    }
-
-    fn remove(&mut self, elt: &str) {
-        if let Some(index) = self
-            .todo
-            .iter()
-            .enumerate()
-            .find(|(_index, val)| *val == elt)
-            .map(|(index, _)| index)
-        {
-            self.todo.remove(index);
-            return;
-        }
-        if let Some(index) = self
-            .done
-            .iter()
-            .enumerate()
-            .find(|(_index, val)| *val == elt)
-            .map(|(index, _)| index)
-        {
-            self.done.remove(index);
-        }
     }
 }
 
@@ -126,15 +99,6 @@ impl Todo {
             id: 0,
             title,
             content: Content::Text(content),
-            archived: false,
-        }
-    }
-
-    pub fn new_checkboxes(title: String, content: String) -> Self {
-        Self {
-            id: 0,
-            title,
-            content: Content::Checkboxes(Checkboxes::default()),
             archived: false,
         }
     }
@@ -204,6 +168,7 @@ impl Todo {
 #[template(path = "index.html")]
 pub struct IndexTemplate {
     pub todos: Vec<Todo>,
+    pub is_archived: bool,
 }
 
 #[derive(Template)]
