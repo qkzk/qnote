@@ -11,8 +11,9 @@ body {
 }
 
 
-h1 {
+.h1 {
   color: #cba6f7;
+  font-size: 200%;
   margin: 0;
 }
 
@@ -56,7 +57,7 @@ ul#todo-list {
 
 .todo p {
   margin: 5px 0 0;
-  color: #b4befe;
+  padding-left: 15px;
 }
 
 /* Footer */
@@ -175,6 +176,7 @@ textarea {
   padding: 5px;
   font-size: 150%;
 }
+
 
 .todo-item {
   display: flex;

@@ -11,8 +11,12 @@
 
 <body>
   <header>
-    <h1>qnote</h1>
-    <input type="text" id="search" placeholder="Search todos...">
+    <span class="h1">
+      qnote
+    </span>
+    <span>
+      <input type="text" id="search" placeholder="Search...">
+    </span>
   </header>
 
   <main>
@@ -46,7 +50,7 @@
           </div>
           <div class="todo-content">
 
-            <p class="todo-text">
+            <p class="todo-text text-data">
               {% match todo.content %}
               {% when Content::Text with (text) %}
               {{ todo.truncated_text() }}
