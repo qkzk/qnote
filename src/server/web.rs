@@ -26,6 +26,12 @@ const DDB_PATH: &str = "sqlite:todos.db";
 const QUERY_FETCH_TODOS: &str = "
         SELECT id, title, kind, content, archived
         FROM todos 
+        WHERE archived=FALSE;
+        ";
+const QUERY_FETCH_ARCHIVED: &str = "
+        SELECT id, title, kind, content, archived
+        FROM todos 
+        WHERE archived=TRUE;
         ";
 const QUERY_FETCH_TODO_BY_ID: &str = "
     SELECT id, title, kind, content, archived
@@ -75,6 +81,7 @@ pub async fn serve() {
     // Set up routes
     let app = Router::new()
         .route("/", get(show_todos))
+        .route("/archived", get(show_archived))
         .route("/edit/{id}", get(edit))
         .route("/new_text", get(new_text))
         .route("/new_checkbox", get(new_checkbox))
@@ -113,8 +120,18 @@ pub async fn serve() {
         .unwrap_or_else(|error| panic!("Axum couldn't serve on {DEFAULT_ADDR}: {error:?}"));
 }
 
+async fn show_archived(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
+    let todos = fetch_todos(State(pool), true).await;
+    let template = IndexTemplate { todos };
+    Html(
+        template
+            .render()
+            .unwrap_or_else(|error| panic!("Askama coudln't render template: {error:?}")),
+    )
+}
+
 async fn show_todos(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
-    let todos = fetch_todos(State(pool)).await;
+    let todos = fetch_todos(State(pool), false).await;
     let template = IndexTemplate { todos };
     Html(
         template
@@ -170,16 +187,21 @@ async fn new_checkbox(State(pool): State<Arc<SqlitePool>>) -> Html<String> {
     )
 }
 
-async fn fetch_todos(State(pool): State<Arc<SqlitePool>>) -> Vec<todo::Todo> {
-    tracing::info!("get_todos");
-    query_as::<_, todo::Todo>(QUERY_FETCH_TODOS)
+async fn fetch_todos(State(pool): State<Arc<SqlitePool>>, is_archived: bool) -> Vec<todo::Todo> {
+    tracing::info!("fetch_todos");
+    let query = if is_archived {
+        QUERY_FETCH_ARCHIVED
+    } else {
+        QUERY_FETCH_TODOS
+    };
+    query_as::<_, todo::Todo>(query)
         .fetch_all(&*pool)
         .await
         .unwrap_or_else(|error| panic!("sqlx coudln't execute query on {DDB_PATH}: {error:?}"))
 }
 
 async fn get_todos(State(pool): State<Arc<SqlitePool>>) -> Json<Vec<todo::Todo>> {
-    Json(fetch_todos(State(pool)).await)
+    Json(fetch_todos(State(pool), false).await)
 }
 
 async fn fetch_todo_by_id(

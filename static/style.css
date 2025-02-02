@@ -24,7 +24,7 @@ body {
 }
 
 .h1 {
-  color: var(--lilac1);
+  color: var(--bluey);
   font-size: 140%;
   margin: 0;
 }
@@ -44,6 +44,7 @@ header {
 }
 
 footer {
+  display: inline;
   background-color: var(--dark2);
   bottom: 0;
   padding: 10px 0;
@@ -72,21 +73,25 @@ main {
   width: 80%;
 }
 
+#add-item {
+  width: 100%;
+  display: block;
+}
+
 #add-item,
 #save-todo {
-  background-color: var(--lilac1);
+  background-color: var(--bluey);
   border: none;
   border-radius: 5px;
   color: var(--dark1);
   cursor: pointer;
-  display: block;
   margin-top: 10px;
   padding: 10px;
-  width: 100%;
 }
 
 #save-todo {
   background-color: var(--bluey);
+  width: 150px;
 }
 
 .button_modify {
@@ -96,6 +101,7 @@ main {
   color: var(--dark1);
   cursor: pointer;
   padding: 10px 20px;
+  width: 75px;
 }
 
 .back-button {
@@ -105,7 +111,7 @@ main {
   position: absolute;
   text-decoration: none;
   top: 50%;
-  transform: translateY(-50%);
+  transform: translateY(-30%);
 }
 
 ul {
@@ -142,7 +148,7 @@ ul li {
 .todo-title,
 #checkbox-title,
 #text-title {
-  color: var(--red);
+  color: var(--bluey);
   font-size: 150%;
   padding: 5px;
 }
