@@ -209,6 +209,28 @@ textarea,
   content: attr(data-placeholder);
 }
 
+.dropdown {
+  position: relative;
+  top: 24px;
+  background: var(--dark1);
+  border: 1px solid var(--grey);
+  max-height: 200px;
+  overflow-y: auto;
+  width: 300px;
+  display: none;
+  border-radius: 5px;
+}
+
+.suggestion {
+  padding: 8px;
+  cursor: pointer;
+  color: var(--white);
+}
+
+.suggestion:hover {
+  background: var(--grey2);
+}
+
 .archive-info {
   color: var(--dark5);
 }

@@ -40,8 +40,9 @@
           <input type="checkbox" class="move-to-done" id="move-to-done-{{ index }}">
           <button class="move-up">▲</button>
           <button class="move-down">▼</button>
-          <span contenteditable="plaintext-only" class="editable" spellcheck="false"
+          <span contenteditable="plaintext-only" class="editable todo-input" spellcheck="false"
             data-placeholder="Type some item...">{{ item }}</span>
+          <div id="suggestions_{{ index }}" class="dropdown"></div>
           <button class="delete-item" id="delete_todo_item_{{index}}">x</button>
         </li>
         {% endfor %}
@@ -202,6 +203,75 @@
     });
     {% endfor %}
     {% endmatch %}
+
+    document.addEventListener("DOMContentLoaded", () => {
+      let doneItems = [];
+
+      function updateDoneItems() {
+        doneItems = Array.from(document.querySelectorAll(".done-text"))
+          .map(el => el.innerText.trim())
+          .filter(text => text.length > 0); // Remove empty entries
+      }
+
+      // Watch for changes in the "done" list
+      const observer = new MutationObserver(() => {
+        updateDoneItems();
+      });
+
+      const doneList = document.getElementById("done-list"); // Adjust selector if needed
+      if (doneList) {
+        observer.observe(doneList, {childList: true, subtree: true, characterData: true});
+      }
+
+      updateDoneItems(); // Initialize the list
+
+      const inputs = document.getElementsByClassName("todo-input");
+      for (let i = 0; i < inputs.length; i++) {
+        const input = inputs[i];
+        const dropdown = document.getElementById(`suggestions_${i}`);
+
+        input.addEventListener("input", () => {
+          const query = input.innerText.toLowerCase();
+          dropdown.innerHTML = ""; // Clear previous suggestions
+
+          if (!query) {
+            dropdown.style.display = "none";
+            return;
+          }
+
+          // Filter done items matching input
+          const matches = doneItems.filter(item => item.toLowerCase().includes(query));
+
+          if (matches.length === 0) {
+            dropdown.style.display = "none";
+            return;
+          }
+
+          // Show suggestions
+          matches.forEach(match => {
+            const div = document.createElement("div");
+            div.classList.add("suggestion");
+            div.textContent = match;
+            div.addEventListener("click", () => {
+              input.innerText = match; // Set input value
+              dropdown.style.display = "none"; // Hide dropdown
+            });
+            dropdown.appendChild(div);
+          });
+
+          dropdown.style.display = "block";
+        });
+
+        // Hide dropdown when clicking outside
+        document.addEventListener("click", (event) => {
+          if (!input.contains(event.target) && !dropdown.contains(event.target)) {
+            dropdown.style.display = "none";
+          }
+        });
+      }
+    });
+
+
   </script>
 </body>
 
