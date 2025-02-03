@@ -103,6 +103,10 @@ impl Todo {
         }
     }
 
+    pub fn is_text(&self) -> bool {
+        matches!(self.content, Content::Text(_))
+    }
+
     pub fn push_empty_item(&mut self) {
         match &mut self.content {
             Content::Text(_) => (),

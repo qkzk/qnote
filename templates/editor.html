@@ -23,8 +23,7 @@
       <h3 class="todo-title">
         <input type="text" id="text-title" class="todo-text" placeholder="Title" value="{{ todo.title }}">
       </h3>
-      <div contenteditable="plaintext-only" class="{{ todo.id }} editable" spellcheck="false"
-        data-placeholder="Type some item...">{{
+      <div contenteditable="plaintext-only" class="editable" spellcheck="false" data-placeholder="Type some item...">{{
         text }}</div>
     </section>
 
@@ -32,8 +31,7 @@
     <!-- Checkbox Todo Editor -->
     <section class="checkbox-editor">
       <h3>
-        <input type="text" class="{{ todo.id }} editable todo-text" id="checkbox-title" placeholder="Title"
-          value="{{ todo.title }}">
+        <input type="text" class="editable todo-text" id="checkbox-title" placeholder="Title" value="{{ todo.title }}">
       </h3>
 
       <ul id="todo-list">
@@ -42,7 +40,7 @@
           <input type="checkbox" class="move-to-done" id="move-to-done-{{ index }}">
           <button class="move-up">▲</button>
           <button class="move-down">▼</button>
-          <span contenteditable="plaintext-only" class="{{ todo.id }} editable todo-input" spellcheck="false"
+          <span contenteditable="plaintext-only" class="editable todo-input" spellcheck="false"
             data-placeholder="Type some item...">{{ item }}</span>
           <div id="suggestions_{{ index }}" class="dropdown"></div>
           <button class="delete-item" id="delete_todo_item_{{index}}">x</button>
@@ -54,7 +52,7 @@
       </a>
       <ul id="done-list">
         {% for (index, item) in checkbox.done.iter().enumerate() %}
-        <li id="li-done-{{ index }}" class="todo-item">
+        <li id="li-done-{{ index }}" class="todo-item done-item">
           <input type="checkbox" class="move-to-todo" id="move-to-todo-{{ index }}" checked>
           <span contenteditable="plaintext-only" class="{{ todo.id }} editable done-text" spellcheck="false"
             data-placeholder="Type some item...">{{ item }}</span>
@@ -103,8 +101,10 @@
   </footer>
 
   <script>
+    const todoId = `{{ todo.id }}`;
+    const is_text = `{{ todo.is_text() }}` == `true`;
+
     function save() {
-      const todoId = this.classList[0]; // Get todo ID from button's class
       const title = document.getElementById("text-title")?.value || document.getElementById("checkbox-title")?.value;
       const contentType = document.getElementById("text-title") ? "Text" : "Checkboxes";
 
@@ -129,7 +129,6 @@
         };
       }
 
-      // Create the request payload
 
       // Send the update via fetch
       fetch(`/api/${route}/${todoId}`, {
@@ -264,6 +263,16 @@
             div.addEventListener("click", () => {
               input.innerText = match; // Set input value
               dropdown.style.display = "none"; // Hide dropdown
+
+              let items = document.querySelectorAll(".done-item");
+              let parent = document.getElementById("done-list");
+
+              items.forEach(item => {
+                let text = item.textContent.toLowerCase();
+                if (text.includes(match)) {
+                  parent.removeChild(item);
+                }
+              });
             });
             dropdown.appendChild(div);
           });
