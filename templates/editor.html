@@ -23,7 +23,8 @@
       <h3 class="todo-title">
         <input type="text" id="text-title" class="todo-text" placeholder="Title" value="{{ todo.title }}">
       </h3>
-      <div contenteditable="plaintext-only" class="editable" spellcheck="false" data-placeholder="Type some item...">{{
+      <div contenteditable="plaintext-only" class="{{ todo.id }} editable" spellcheck="false"
+        data-placeholder="Type some item...">{{
         text }}</div>
     </section>
 
@@ -31,7 +32,8 @@
     <!-- Checkbox Todo Editor -->
     <section class="checkbox-editor">
       <h3>
-        <input type="text" class="todo-text" id="checkbox-title" placeholder="Title" value="{{ todo.title }}">
+        <input type="text" class="{{ todo.id }} editable todo-text" id="checkbox-title" placeholder="Title"
+          value="{{ todo.title }}">
       </h3>
 
       <ul id="todo-list">
@@ -40,7 +42,7 @@
           <input type="checkbox" class="move-to-done" id="move-to-done-{{ index }}">
           <button class="move-up">▲</button>
           <button class="move-down">▼</button>
-          <span contenteditable="plaintext-only" class="editable todo-input" spellcheck="false"
+          <span contenteditable="plaintext-only" class="{{ todo.id }} editable todo-input" spellcheck="false"
             data-placeholder="Type some item...">{{ item }}</span>
           <div id="suggestions_{{ index }}" class="dropdown"></div>
           <button class="delete-item" id="delete_todo_item_{{index}}">x</button>
@@ -54,7 +56,7 @@
         {% for (index, item) in checkbox.done.iter().enumerate() %}
         <li id="li-done-{{ index }}" class="todo-item">
           <input type="checkbox" class="move-to-todo" id="move-to-todo-{{ index }}" checked>
-          <span contenteditable="plaintext-only" class="editable done-text" spellcheck="false"
+          <span contenteditable="plaintext-only" class="{{ todo.id }} editable done-text" spellcheck="false"
             data-placeholder="Type some item...">{{ item }}</span>
           <button class="delete-item" id="delete_done_item_{{index}}">x</button>
         </li>
@@ -101,7 +103,7 @@
   </footer>
 
   <script>
-    document.getElementById("save-todo").addEventListener("click", function () {
+    function save() {
       const todoId = this.classList[0]; // Get todo ID from button's class
       const title = document.getElementById("text-title")?.value || document.getElementById("checkbox-title")?.value;
       const contentType = document.getElementById("text-title") ? "Text" : "Checkboxes";
@@ -143,7 +145,14 @@
           }
         })
         .catch(error => console.error("Error:", error));
-    });
+    }
+    document.getElementById("save-todo").addEventListener("click", save);
+    let editables = document.getElementsByClassName("editable");
+    for (let i = 0; i < editables.length; i++) {
+      let editable = editables[i];
+      editable.addEventListener("input", save);
+    }
+
 
     function move_item(event) {
       const target = event.target;
