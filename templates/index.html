@@ -28,7 +28,7 @@
 
       <ul id="todo-list">
         {% for todo in todos %}
-        <li class="todo" id="li-{{ todo.id }}">
+          <li class="{{ todo.id }} todo-link todo" id="li-{{ todo.id }}">
           <div class="todo space_between">
             <h2 class="todo-title">
               {{ todo.title }}
@@ -101,11 +101,15 @@
   </footer>
 </body>
 <script>
-  {% for todo in todos %}
-  document.getElementById("li-{{ todo.id }}").addEventListener("click", function () {
-    window.open("/edit/{{ todo.id }}", "_self");
-  });
-  {% endfor %}
+  const todos = document.getElementsByClassName("todo-link");
+  for (let i = 0; i < todos.length; i++) {
+    let todo = todos[i];
+    let todo_id = todo.classList[0];
+    console.log(todo);
+    todo.addEventListener("click", function () {
+      window.open(`/edit/${todo_id}`, "_self")
+    });
+  }
 
   document.getElementById("search").addEventListener("input", function () {
     let query = this.value.trim().toLowerCase();
