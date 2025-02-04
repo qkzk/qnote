@@ -11,33 +11,18 @@ use axum::{
 use dotenv::dotenv;
 use serde::Deserialize;
 use sqlx::{
-    query, query_as,
+    query_as,
     sqlite::{SqlitePool, SqliteQueryResult},
     QueryBuilder,
 };
 use tower_http::services::ServeDir;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
+use crate::server::queries::*;
 use crate::todo::{self, Checkboxes, EditTemplate, IndexTemplate};
 
 const DEFAULT_ADDR: &str = "0.0.0.0:7777";
 const DDB_PATH: &str = "sqlite:todos.db";
-
-const QUERY_FETCH_TODOS: &str = "
-    SELECT id, title, kind, content, archived
-    FROM todos 
-    WHERE archived=FALSE;
-    ";
-const QUERY_FETCH_ARCHIVED: &str = "
-    SELECT id, title, kind, content, archived
-    FROM todos 
-    WHERE archived=TRUE;
-    ";
-const QUERY_FETCH_TODO_BY_ID: &str = "
-    SELECT id, title, kind, content, archived
-    FROM todos
-    WHERE
-    ";
 
 // Define the request payload structure
 #[derive(Deserialize, Debug)]
@@ -252,16 +237,10 @@ async fn insert_text(
 ) -> Result<SqliteQueryResult, sqlx::Error> {
     tracing::info!("post_text: {title} - {content}");
 
-    let result = query!(
-        r#"
-        INSERT INTO todos (title, kind, content, archived)
-        VALUES (?, 'Text', ?, 0)
-        "#,
-        title,
-        content,
-    )
-    .execute(&*pool)
-    .await;
+    let mut query_builder = QueryBuilder::new(QUERY_INSERT_TEXT);
+    query_builder.push_bind(title).push_bind(content);
+    let query = query_builder.build();
+    let result = query.execute(&*pool).await;
     tracing::info!("insert_text {result:?}");
     result
 }
@@ -278,6 +257,7 @@ async fn post_checkboxes(
     };
     send_checkboxes(State(pool), payload.title, content).await
 }
+
 async fn insert_checkboxes(
     State(pool): State<Arc<SqlitePool>>,
     title: String,
@@ -285,16 +265,10 @@ async fn insert_checkboxes(
 ) -> Result<SqliteQueryResult, sqlx::Error> {
     let content_json = serde_json::to_string(&content)
         .unwrap_or_else(|error| panic!("serde_json couldn't encode Checkboxes content: {error:?}"));
-    let result = query!(
-        r#"
-        INSERT INTO todos (title, kind, content, archived)
-        VALUES (?, 'Checkboxes', ?, 0)
-        "#,
-        title,
-        content_json,
-    )
-    .execute(&*pool)
-    .await;
+    let mut query_builder = QueryBuilder::new(QUERY_INSERT_CHECKBOXES);
+    query_builder.push_bind(title).push_bind(content_json);
+    let query = query_builder.build();
+    let result = query.execute(&*pool).await;
     tracing::info!("insert_checkboxes {result:?}");
     result
 }
@@ -306,16 +280,10 @@ async fn send_checkboxes(
 ) -> Result<StatusCode, StatusCode> {
     let content_json =
         serde_json::to_string(&content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let result = query!(
-        r#"
-        INSERT INTO todos (title, kind, content, archived)
-        VALUES (?, 'Checkboxes', ?, 0)
-        "#,
-        title,
-        content_json,
-    )
-    .execute(&*pool)
-    .await;
+    let mut query_builder = QueryBuilder::new(QUERY_SEND_CHECKBOXES);
+    query_builder.push_bind(title).push_bind(content_json);
+    let query = query_builder.build();
+    let result = query.execute(&*pool).await;
     tracing::info!("post_checkboxes: insert todo {result:?}");
 
     match result {
@@ -344,15 +312,10 @@ async fn delete_todo_by_id(
 ) -> Result<StatusCode, StatusCode> {
     tracing::info!("delete_text: id {id}");
 
-    let result = query!(
-        r#"
-        DELETE FROM todos
-        WHERE id=?
-        "#,
-        id,
-    )
-    .execute(&*pool)
-    .await;
+    let mut query_builder = QueryBuilder::new(QUERY_DELETE);
+    query_builder.push_bind(id);
+    let query = query_builder.build();
+    let result = query.execute(&*pool).await;
     tracing::info!("delete_todo: {result:?}");
 
     match result {
@@ -368,16 +331,10 @@ async fn toggle_archived(
 ) -> Result<StatusCode, StatusCode> {
     tracing::info!("toggle_archived: id {id}");
 
-    let result = query!(
-        r#"
-        UPDATE todos
-        SET archived = 1 - archived
-        WHERE id=?
-        "#,
-        id,
-    )
-    .execute(&*pool)
-    .await;
+    let mut query_builder = QueryBuilder::new(QUERY_TOGGLE_ARCHIVE);
+    query_builder.push_bind(id);
+    let query = query_builder.build();
+    let result = query.execute(&*pool).await;
     tracing::info!("toggle_archived: {result:?}");
 
     match result {
@@ -394,19 +351,13 @@ async fn patch_todo_text(
 ) -> Result<StatusCode, StatusCode> {
     tracing::info!("patch_todo_text: id {id} - payloard {payload:#?}");
 
-    let result = query!(
-        r#"
-        UPDATE todos
-        SET content = ?,
-            title = ?
-        WHERE id=?
-        "#,
-        payload.content,
-        payload.title,
-        id,
-    )
-    .execute(&*pool)
-    .await;
+    let mut query_builder = QueryBuilder::new(QUERY_PATCH_TEXT);
+    query_builder
+        .push_bind(payload.content)
+        .push_bind(payload.title)
+        .push_bind(id);
+    let query = query_builder.build();
+    let result = query.execute(&*pool).await;
     tracing::info!("patch_todo_text: {result:?}");
 
     match result {
@@ -429,19 +380,13 @@ async fn patch_todo_checkboxes(
     };
     let content_json = serde_json::to_string(&content)
         .unwrap_or_else(|error| panic!("serde_json couldn't encode Checkboxes content: {error:?}"));
-    let result = query!(
-        r#"
-        UPDATE todos
-        SET content = ?,
-            title = ?
-        WHERE id=?
-        "#,
-        content_json,
-        payload.title,
-        id,
-    )
-    .execute(&*pool)
-    .await;
+    let mut query_builder = QueryBuilder::new(QUERY_PATCH_CHECKBOXES);
+    query_builder
+        .push_bind(content_json)
+        .push_bind(payload.title)
+        .push_bind(id);
+    let query = query_builder.build();
+    let result = query.execute(&*pool).await;
     tracing::info!("patch_todo_checkboxes: {result:?}");
 
     match result {
@@ -547,17 +492,10 @@ async fn patch_checkboxes(
 ) -> Result<StatusCode, StatusCode> {
     let content_json =
         serde_json::to_string(&content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let result = query!(
-        r#"
-        UPDATE todos 
-        SET content=?
-        WHERE id=?
-        "#,
-        content_json,
-        id,
-    )
-    .execute(&*pool)
-    .await;
+    let mut query_builder = QueryBuilder::new(QUERY_PATCH_CHECKBOXES_CONTENT);
+    query_builder.push_bind(content_json).push_bind(id);
+    let query = query_builder.build();
+    let result = query.execute(&*pool).await;
     tracing::info!("update_checkboxes: insert todo {result:?}");
 
     match result {
