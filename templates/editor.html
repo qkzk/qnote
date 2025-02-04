@@ -21,9 +21,10 @@
     <!-- Text Todo Editor -->
     <section class="text-editor">
       <h3 class="todo-title">
-        <input type="text" id="text-title" class="todo-text" placeholder="Title" value="{{ todo.title }}">
+        <input type="text" id="text-title" class="editable todo-text" placeholder="Title" value="{{ todo.title }}">
       </h3>
-      <div contenteditable="plaintext-only" class="editable" spellcheck="false" data-placeholder="Type some item...">{{
+      <div id="text-content" contenteditable="plaintext-only" class="editable" spellcheck="false"
+        data-placeholder="Type some item...">{{
         text }}</div>
     </section>
 
@@ -113,7 +114,7 @@
       let payload;
       if (contentType === "Text") {
         route = "patch_todo_text";
-        content = document.getElementById("text-content").value;
+        content = document.getElementById("text-content").innerText;
         payload = {
           title: title,
           content: content,
