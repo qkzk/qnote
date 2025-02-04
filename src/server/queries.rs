@@ -13,7 +13,7 @@ pub const QUERY_FETCH_ARCHIVED: &str = "
 pub const QUERY_FETCH_TODO_BY_ID: &str = "
     SELECT id, title, kind, content, archived
     FROM todos
-    WHERE id = 
+    WHERE id = ?
     ";
 // pub const QUERY_FETCH_TODO_BY_ID: &str = "
 //     SELECT id, title, kind, content, archived

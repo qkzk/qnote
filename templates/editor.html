@@ -14,7 +14,7 @@
     <span class="h1">qnote: Edit Todo</span>
     <a href="/" class="back-button">
       <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="36px" fill="#b4befe">
-        <path d="m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z"/>
+        <path d="m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z" />
       </svg>
     </a>
   </header>
@@ -22,17 +22,16 @@
   <main>
     {% match todo.content %}
     {% when Content::Text with (text) %}
-    <!-- Text Todo Editor -->
     <section class="text-editor">
       <h3 class="todo-title">
-        <input type="text" id="text-title" class="todo-text" placeholder="Title" value="{{ todo.title }}">
+        <input type="text" id="text-title" class="editable todo-text" placeholder="Title" value="{{ todo.title }}">
       </h3>
-      <div contenteditable="plaintext-only" class="editable" spellcheck="false" data-placeholder="Type some item...">{{
+      <div id="text-content" contenteditable="plaintext-only" class="editable" spellcheck="false"
+        data-placeholder="Type some item...">{{
         text }}</div>
     </section>
 
     {% when Content::Checkboxes with (checkbox) %}
-    <!-- Checkbox Todo Editor -->
     <section class="checkbox-editor">
       <h3>
         <input type="text" class="editable todo-text" id="checkbox-title" placeholder="Title" value="{{ todo.title }}">
@@ -54,7 +53,7 @@
       <a href="/checkboxes_insert_item/{{ todo.id }}">
         <button id="add-item">
           <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#1e1e2e">
-              <path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/>
+            <path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" />
           </svg>
         </button>
       </a>
@@ -113,20 +112,21 @@
     const is_text = `{{ todo.is_text() }}` == `true`;
 
     function save() {
-      const title = document.getElementById("text-title")?.value || document.getElementById("checkbox-title")?.value;
-      const contentType = document.getElementById("text-title") ? "Text" : "Checkboxes";
-
+      let title;
       let content;
       let route;
       let payload;
-      if (contentType === "Text") {
+
+      if (is_text) {
+        title = document.getElementById("text-title").value;
         route = "patch_todo_text";
-        content = document.getElementById("text-content").value;
+        content = document.getElementById("text-content").innerText;
         payload = {
           title: title,
           content: content,
         };
       } else {
+        title = document.getElementById("checkbox-title").value;
         route = "patch_todo_checkboxes";
         const todoItems = Array.from(document.querySelectorAll("#todo-list .editable")).map(el => el.innerText);
         const doneItems = Array.from(document.querySelectorAll("#done-list .editable")).map(el => el.innerText);
@@ -153,6 +153,7 @@
         })
         .catch(error => console.error("Error:", error));
     }
+
     document.getElementById("save-todo").addEventListener("click", save);
     let editables = document.getElementsByClassName("editable");
     for (let i = 0; i < editables.length; i++) {
@@ -171,6 +172,7 @@
 
         li.parentNode.insertBefore(li, li.previousElementSibling);
         updateTodoListIds("todo-list", "todo");
+        save();
       }
 
       // Handle Move Down
@@ -180,6 +182,7 @@
 
         li.parentNode.insertBefore(li.nextElementSibling, li);
         updateTodoListIds("todo-list", "todo");
+        save();
       }
     }
 
@@ -281,6 +284,7 @@
                   parent.removeChild(item);
                 }
               });
+              save();
             });
             dropdown.appendChild(div);
           });
@@ -295,7 +299,26 @@
           }
         });
       }
+
+      focusLastTodo();
     });
+
+    function focusLastTodo() {
+      const todos = document.querySelectorAll(".todo-input"); // Adjust selector if needed
+      if (todos.length > 0) {
+        const lastTodo = todos[todos.length - 1];
+        lastTodo.focus();
+
+        // Move cursor to the end of the text
+        const range = document.createRange();
+        const selection = window.getSelection();
+        range.selectNodeContents(lastTodo);
+        range.collapse(false); // Move to end
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    }
+
 
 
   </script>
