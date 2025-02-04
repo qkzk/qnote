@@ -18,8 +18,15 @@ use sqlx::{
 use tower_http::services::ServeDir;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::server::queries::*;
-use crate::todo::{self, Checkboxes, EditTemplate, IndexTemplate};
+use crate::{
+    server::{
+        QUERY_DELETE, QUERY_FETCH_ARCHIVED, QUERY_FETCH_TODOS, QUERY_FETCH_TODO_BY_ID,
+        QUERY_INSERT_CHECKBOXES, QUERY_INSERT_TEXT, QUERY_PATCH_CHECKBOXES,
+        QUERY_PATCH_CHECKBOXES_CONTENT, QUERY_PATCH_TEXT, QUERY_SEND_CHECKBOXES,
+        QUERY_TOGGLE_ARCHIVE,
+    },
+    todo::{self, Checkboxes, EditTemplate, IndexTemplate},
+};
 
 const DEFAULT_ADDR: &str = "0.0.0.0:7777";
 const DDB_PATH: &str = "sqlite:todos.db";
