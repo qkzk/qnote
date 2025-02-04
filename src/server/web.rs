@@ -11,7 +11,7 @@ use axum::{
 use dotenv::dotenv;
 use serde::Deserialize;
 use sqlx::{
-    query_as,
+    query, query_as,
     sqlite::{SqlitePool, SqliteQueryResult},
     QueryBuilder,
 };
@@ -387,12 +387,10 @@ async fn patch_todo_checkboxes(
     };
     let content_json = serde_json::to_string(&content)
         .unwrap_or_else(|error| panic!("serde_json couldn't encode Checkboxes content: {error:?}"));
-    let mut query_builder = QueryBuilder::new(QUERY_PATCH_CHECKBOXES);
-    query_builder
-        .push_bind(content_json)
-        .push_bind(payload.title)
-        .push_bind(id);
-    let query = query_builder.build();
+    let query = query(QUERY_PATCH_CHECKBOXES)
+        .bind(content_json)
+        .bind(payload.title)
+        .bind(id);
     let result = query.execute(&*pool).await;
     tracing::info!("patch_todo_checkboxes: {result:?}");
 
