@@ -98,9 +98,8 @@ main {
   color: var(--dark1);
   cursor: pointer;
   text-align: center;
-  padding-top: 10px;
-  padding-bottom: 10px;
-  /* padding: 10px 20px; */
+  padding-top: 5px;
+  padding-bottom: 5px;
   width: 75px;
 }
 
@@ -136,7 +135,10 @@ ul li {
   border-radius: 8px;
   cursor: pointer;
   margin: 10px 0;
-  padding: 15px;
+  padding-left: 15px;
+  padding-right: 15px;
+  padding-top: 5px;
+  padding-bottom: 10px;
 }
 
 .todo-item {
@@ -150,6 +152,7 @@ ul li {
 #text-title {
   color: var(--bluey);
   font-size: 150%;
+  margin-top: 1px;
   padding: 5px;
 }
 
@@ -249,6 +252,15 @@ button.delete-item {
 button.delete-item {
   position: relative;
   right: 12px;
+}
+
+.drag-button {
+  background: var(--dark2);
+  border: none;
+}
+
+.drag-button:hover {
+  cursor: move;
 }
 
 button.move-up:hover,

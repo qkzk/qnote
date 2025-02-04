@@ -41,8 +41,13 @@
         {% for (index,item) in checkbox.todo.iter().enumerate() %}
         <li id="li-todo-{{ index }}" class="todo-item">
           <input type="checkbox" class="move-to-done" id="move-to-done-{{ index }}">
-          <button class="move-up">▲</button>
-          <button class="move-down">▼</button>
+          <button class="drag-button">
+            <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#b4befe"
+              class="drag-button">>
+              <path
+                d="M360-160q-33 0-56.5-23.5T280-240q0-33 23.5-56.5T360-320q33 0 56.5 23.5T440-240q0 33-23.5 56.5T360-160Zm240 0q-33 0-56.5-23.5T520-240q0-33 23.5-56.5T600-320q33 0 56.5 23.5T680-240q0 33-23.5 56.5T600-160ZM360-400q-33 0-56.5-23.5T280-480q0-33 23.5-56.5T360-560q33 0 56.5 23.5T440-480q0 33-23.5 56.5T360-400Zm240 0q-33 0-56.5-23.5T520-480q0-33 23.5-56.5T600-560q33 0 56.5 23.5T680-480q0 33-23.5 56.5T600-400ZM360-640q-33 0-56.5-23.5T280-720q0-33 23.5-56.5T360-800q33 0 56.5 23.5T440-720q0 33-23.5 56.5T360-640Zm240 0q-33 0-56.5-23.5T520-720q0-33 23.5-56.5T600-800q33 0 56.5 23.5T680-720q0 33-23.5 56.5T600-640Z" />
+            </svg>
+          </button>
           <span contenteditable="plaintext-only" class="editable todo-input" spellcheck="false"
             data-placeholder="Type some item...">{{ item }}</span>
           <div id="suggestions_{{ index }}" class="dropdown"></div>
@@ -162,35 +167,7 @@
     }
 
 
-    function move_item(event) {
-      const target = event.target;
 
-      // Handle Move Up
-      if (target.classList.contains("move-up")) {
-        const li = target.closest("li");
-        if (!li || li.previousElementSibling === null) return; // Don't move if it's the first item
-
-        li.parentNode.insertBefore(li, li.previousElementSibling);
-        updateTodoListIds("todo-list", "todo");
-        save();
-      }
-
-      // Handle Move Down
-      if (target.classList.contains("move-down")) {
-        const li = target.closest("li");
-        if (!li || li.nextElementSibling === null) return; // Don't move if it's the last item
-
-        li.parentNode.insertBefore(li.nextElementSibling, li);
-        updateTodoListIds("todo-list", "todo");
-        save();
-      }
-    }
-
-    {% match todo.content %}
-    {% when Content::Text with (text) %}
-    {% when Content::Checkboxes with (checkbox) %}
-    document.getElementById("todo-list").addEventListener("click", move_item);
-    {% endmatch %}
 
     // Function to update IDs after reordering
     function updateTodoListIds(list_id, list_name) {
@@ -301,6 +278,9 @@
       }
 
       focusLastTodo();
+      if (!is_text) {
+        slist(document.getElementById("todo-list"));
+      }
     });
 
     function focusLastTodo() {
@@ -316,6 +296,64 @@
         range.collapse(false); // Move to end
         selection.removeAllRanges();
         selection.addRange(range);
+      }
+    }
+
+    function slist(target) {
+      // (A) SET CSS + GET ALL LIST ITEMS
+      target.classList.add("slist");
+      let items = target.getElementsByTagName("li"), current = null;
+
+      // (B) MAKE ITEMS DRAGGABLE + SORTABLE
+      for (let i of items) {
+        // (B1) ATTACH DRAGGABLE
+        i.draggable = true;
+
+        // (B2) DRAG START - YELLOW HIGHLIGHT DROPZONES
+        i.ondragstart = e => {
+          current = i;
+          for (let it of items) {
+            if (it != current) {it.classList.add("hint");}
+          }
+        };
+
+        // (B3) DRAG ENTER - RED HIGHLIGHT DROPZONE
+        i.ondragenter = e => {
+          if (i != current) {i.classList.add("active");}
+        };
+
+        // (B4) DRAG LEAVE - REMOVE RED HIGHLIGHT
+        i.ondragleave = () => i.classList.remove("active");
+
+        // (B5) DRAG END - REMOVE ALL HIGHLIGHTS
+        i.ondragend = () => {
+          for (let it of items) {
+            it.classList.remove("hint");
+            it.classList.remove("active");
+          }
+        };
+
+        // (B6) DRAG OVER - PREVENT THE DEFAULT "DROP", SO WE CAN DO OUR OWN
+        i.ondragover = e => e.preventDefault();
+
+        // (B7) ON DROP - DO SOMETHING
+        i.ondrop = e => {
+          e.preventDefault();
+          if (i != current) {
+            let currentpos = 0, droppedpos = 0;
+            for (let it = 0; it < items.length; it++) {
+              if (current == items[it]) {currentpos = it;}
+              if (i == items[it]) {droppedpos = it;}
+            }
+            if (currentpos < droppedpos) {
+              i.parentNode.insertBefore(current, i.nextSibling);
+            } else {
+              i.parentNode.insertBefore(current, i);
+            }
+          }
+          updateTodoListIds("todo-list", "todo");
+          save();
+        };
       }
     }
 

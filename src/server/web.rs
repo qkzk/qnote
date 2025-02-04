@@ -21,8 +21,7 @@ use crate::{
     server::{
         QUERY_DELETE, QUERY_FETCH_ARCHIVED, QUERY_FETCH_TODOS, QUERY_FETCH_TODO_BY_ID,
         QUERY_INSERT_CHECKBOXES, QUERY_INSERT_TEXT, QUERY_PATCH_CHECKBOXES,
-        QUERY_PATCH_CHECKBOXES_CONTENT, QUERY_PATCH_TEXT, QUERY_SEND_CHECKBOXES,
-        QUERY_TOGGLE_ARCHIVE,
+        QUERY_PATCH_CHECKBOXES_CONTENT, QUERY_PATCH_TEXT, QUERY_TOGGLE_ARCHIVE,
     },
     todo::{self, Checkboxes, EditTemplate, IndexTemplate},
 };
@@ -283,12 +282,7 @@ async fn send_checkboxes(
     title: String,
     content: Checkboxes,
 ) -> Result<StatusCode, StatusCode> {
-    let content_json =
-        serde_json::to_string(&content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let query = query(QUERY_SEND_CHECKBOXES).bind(title).bind(content_json);
-    let result = query.execute(&*pool).await;
-    tracing::info!("post_checkboxes: insert todo {result:?}");
-
+    let result = insert_checkboxes(State(pool), title, content).await;
     match result {
         Ok(_) => Ok(StatusCode::CREATED),                 // 201
         Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500

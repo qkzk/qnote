@@ -1,13 +1,15 @@
 pub const QUERY_FETCH_TODOS: &str = "
     SELECT id, title, kind, content, archived
     FROM todos 
-    WHERE archived=FALSE;
+    WHERE archived=FALSE
+    ORDER BY id DESC
     ";
 
 pub const QUERY_FETCH_ARCHIVED: &str = "
     SELECT id, title, kind, content, archived
     FROM todos 
-    WHERE archived=TRUE;
+    WHERE archived=TRUE
+    ORDER BY id DESC
     ";
 
 pub const QUERY_FETCH_TODO_BY_ID: &str = "
@@ -15,18 +17,8 @@ pub const QUERY_FETCH_TODO_BY_ID: &str = "
     FROM todos
     WHERE id = ?
     ";
-// pub const QUERY_FETCH_TODO_BY_ID: &str = "
-//     SELECT id, title, kind, content, archived
-//     FROM todos
-//     WHERE
-//     ";
 
 pub const QUERY_INSERT_CHECKBOXES: &str = "
-        INSERT INTO todos (title, kind, content, archived)
-        VALUES (?, 'Checkboxes', ?, 0)
-        ";
-
-pub const QUERY_SEND_CHECKBOXES: &str = "
     INSERT INTO todos (title, kind, content, archived)
     VALUES (?, 'Checkboxes', ?, 0)
     ";
