@@ -13,8 +13,13 @@ pub const QUERY_FETCH_ARCHIVED: &str = "
 pub const QUERY_FETCH_TODO_BY_ID: &str = "
     SELECT id, title, kind, content, archived
     FROM todos
-    WHERE
+    WHERE id = 
     ";
+// pub const QUERY_FETCH_TODO_BY_ID: &str = "
+//     SELECT id, title, kind, content, archived
+//     FROM todos
+//     WHERE
+//     ";
 
 pub const QUERY_INSERT_CHECKBOXES: &str = "
         INSERT INTO todos (title, kind, content, archived)
