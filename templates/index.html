@@ -99,27 +99,7 @@
     <a href="/new_checkbox"><button id="new-checkboxes" class="button_modify">Check</button></a>
     <a href="/archived"><button id="archives" class="button_modify">Archive</button></a>
   </footer>
+  <script src="/static/index.js"></script>
 </body>
-<script>
-  const todos = document.getElementsByClassName("todo-link");
-  for (let i = 0; i < todos.length; i++) {
-    let todo = todos[i];
-    let todo_id = todo.classList[0];
-    console.log(todo);
-    todo.addEventListener("click", function () {
-      window.open(`/edit/${todo_id}`, "_self")
-    });
-  }
-
-  document.getElementById("search").addEventListener("input", function () {
-    let query = this.value.trim().toLowerCase();
-    let items = document.querySelectorAll("#todo-list li");
-
-    items.forEach(item => {
-      let text = item.textContent.toLowerCase();
-      item.style.display = text.includes(query) ? "block" : "none";
-    });
-  });
-</script>
 
 </html>
