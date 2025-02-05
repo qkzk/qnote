@@ -7,10 +7,37 @@
 
 ## Neovim plugin qnote
 
-- import 
-    1. res = fetch todo (all info)
-    2. format_telescope(res) id, title + preview (content)
-    3. pick -> create temp file -> buffer + autocommand
-    4. when save autocommand -> export = update_todo(parsed_temp_file(buffer))
-- export `# title ## id, archived \n content` -update-> or `# title ## id, \archived \n -[ ] item -[ ] item -[x] item` - update_todo(string) -> todo 
+### import 
 
+1. res = fetch todo (all info) - [lua make http request](https://stackoverflow.com/questions/78846295/can-i-perform-a-get-request-fetch-inside-of-a-neovim-plugin)
+2. format_telescope(res) id, title + preview (content) - start point [telescope for devs](https://github.com/nvim-telescope/telescope.nvim/blob/master/developers.md#guide-to-your-first-picker)
+3. pick -> create temp file -> buffer + autocommand - see above
+4. when save autocommand -> export = update_todo(parsed_temp_file(buffer)) - same as request
+
+### export 
+
+
+format for text export 
+
+```markdown
+id, archived 
+
+# title 
+
+
+blabla
+```
+
+
+```markdown 
+id, archived 
+
+# title 
+
+
+-[ ] item 
+-[ ] item 
+-[x] item
+```
+
+read, parse json go
