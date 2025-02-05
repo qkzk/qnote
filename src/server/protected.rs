@@ -51,6 +51,10 @@ pub fn router(shared_pool: Arc<Pool<Sqlite>>) -> Router<()> {
         .route("/api/delete_todo/{id}", delete(delete_todo_by_id))
         .route("/api/toggle_archived/{id}", patch(toggle_archived))
         .route("/api/patch_todo_text/{id}", patch(patch_todo_text))
+        .route(
+            "/api/patch_todo_checkboxes/{id}",
+            patch(patch_todo_checkboxes),
+        )
         .nest_service("/static", ServeDir::new("static")) // Serve static files
         .with_state(shared_pool)
 }
