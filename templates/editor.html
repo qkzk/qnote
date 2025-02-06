@@ -20,6 +20,13 @@
   </header>
 
   <main>
+    <ul class="messages">
+      {% for message in messages %}
+      <li class="message">
+        <span><strong>{{ message }}</strong></span>
+      </li>
+      {% endfor %}
+    </ul>
     {% match todo.content %}
     {% when Content::Text with (text) %}
     <section class="text-editor">

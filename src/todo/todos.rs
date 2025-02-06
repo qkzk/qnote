@@ -1,5 +1,6 @@
 use askama::Template;
 
+use axum_messages::Message;
 use serde::{Deserialize, Serialize};
 use sqlx::{prelude::FromRow, sqlite::SqliteRow, Decode, Encode, Row};
 
@@ -171,6 +172,7 @@ impl Todo {
 #[derive(Template)]
 #[template(path = "index.html")]
 pub struct IndexTemplate {
+    pub messages: Vec<Message>,
     pub todos: Vec<Todo>,
     pub is_archived: bool,
 }
@@ -178,6 +180,7 @@ pub struct IndexTemplate {
 #[derive(Template)]
 #[template(path = "editor.html")]
 pub struct EditTemplate {
+    pub messages: Vec<Message>,
     pub todo: Todo,
 }
 
