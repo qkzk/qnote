@@ -2,6 +2,13 @@
 
 
 - [ ] IMP: [axum-login](https://github.com/maxcountryman/axum-login/tree/main/examples/sqlite)
+- [ ] IMP: api: replace login by token attached in arg / form
+    1. store hardcoded token in db
+    1. fetch it from db, attach it to api calls 
+    2. external api calls should include it manually
+
+    - **front** user login, token is retrieved, included in every api call 
+    - **curl** user attach token himself
 - [ ] BUG: footer out of sight on phone
 - [ ] IMP: save should be easy to access
 
