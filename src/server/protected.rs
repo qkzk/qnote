@@ -8,7 +8,7 @@ use axum::{
     routing::{delete, get, patch, post},
     Json, Router,
 };
-use axum_messages::{Message, Messages};
+use axum_messages::Messages;
 use sqlx::{query, query_as, sqlite::SqliteQueryResult, Pool, Sqlite, SqlitePool};
 use tower_http::services::ServeDir;
 
@@ -21,13 +21,6 @@ use crate::{
     },
     todo::{self, Checkboxes, EditTemplate, IndexTemplate},
 };
-
-#[derive(Template)]
-#[template(path = "protected.html")]
-struct ProtectedTemplate<'a> {
-    messages: Vec<Message>,
-    username: &'a str,
-}
 
 #[rustfmt::skip]
 pub fn router(shared_pool: Arc<Pool<Sqlite>>) -> Router<()> {
@@ -63,22 +56,6 @@ pub fn router(shared_pool: Arc<Pool<Sqlite>>) -> Router<()> {
 
 mod get {
     use super::*;
-
-    pub async fn protected(auth_session: AuthSession, messages: Messages) -> impl IntoResponse {
-        match auth_session.user {
-            Some(user) => Html(
-                ProtectedTemplate {
-                    messages: messages.into_iter().collect(),
-                    username: &user.username,
-                }
-                .render()
-                .unwrap(),
-            )
-            .into_response(),
-
-            None => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-        }
-    }
 
     pub async fn show_todos(
         auth_session: AuthSession,

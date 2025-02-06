@@ -212,6 +212,11 @@ textarea,
   content: attr(data-placeholder);
 }
 
+label {
+  display: block;
+  margin-bottom: 5px;
+}
+
 .dropdown {
   position: relative;
   top: 24px;
