@@ -1,3 +1,4 @@
+mod api;
 mod auth;
 mod protected;
 mod queries;

@@ -91,7 +91,9 @@ pub async fn serve() {
     let backend = Backend::new(shared_pool.clone());
     let auth_layer = AuthManagerLayerBuilder::new(backend, session_layer).build();
 
-    let app = protected::router(shared_pool)
+    // TODO: TEST THIS
+    let app = crate::server::api::router(shared_pool.clone())
+        .merge(protected::router(shared_pool))
         .route_layer(login_required!(Backend, login_url = "/login"))
         .merge(auth::router())
         .layer(MessagesManagerLayer)
