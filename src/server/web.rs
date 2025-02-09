@@ -1,4 +1,4 @@
-use std::{env::var, net::SocketAddr, sync::Arc};
+use std::{net::SocketAddr, sync::Arc};
 
 use axum_login::{
     login_required,
@@ -7,7 +7,6 @@ use axum_login::{
 };
 use axum_messages::MessagesManagerLayer;
 use axum_server::{tls_rustls::RustlsConfig, Handle};
-use dotenv::dotenv;
 use serde::Deserialize;
 use sqlx::sqlite::SqlitePool;
 
@@ -17,7 +16,7 @@ use tower_sessions::cookie::Key;
 use tower_sessions_sqlx_store::SqliteStore;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::server::{auth, protected, users::Backend};
+use crate::server::{auth, config::Config, protected, users::Backend};
 
 // Define the request payload structure
 #[derive(Deserialize, Debug)]
@@ -34,42 +33,8 @@ pub struct CreateCheckboxesTodo {
     pub todo: Vec<String>,
 }
 
-struct Config {
-    database_url: String,
-    port: u16,
-    key_path: String,
-    cert_path: String,
-}
-
-impl Config {
-    fn from_env() -> Result<Self, String> {
-        let Ok(database_url) = var("DATABASE_URL") else {
-            return Err("DATABASE_URL environement variable isn't set".to_string());
-        };
-        let Ok(port) = var("PORT") else {
-            return Err("PORT environement variable isn't set".to_string());
-        };
-        let port = port.parse::<u16>().map_err(|error| {
-            format!("Error parsing the port from PORT environement variable: {error:?}")
-        })?;
-        let Ok(key_path) = var("KEY_PATH") else {
-            return Err("KEY_PATH environement variable isn't set".to_string());
-        };
-        let Ok(cert_path) = var("CERT_PATH") else {
-            return Err("CERT_PATH environement variable isn't set".to_string());
-        };
-        Ok(Self {
-            database_url,
-            port,
-            key_path,
-            cert_path,
-        })
-    }
-}
-
 #[tokio::main]
 pub async fn serve() {
-    // dotenv().ok();
     let server_config = Config::from_env().expect("Couldn't read environement variables");
     tracing_subscriber::registry()
         .with(
