@@ -14,6 +14,9 @@ path = "src/main.rs"
 name = "qnote"
 path = "src/lib.rs"
 
+[build-dependencies]
+dirs = "6.0.0"
+
 [dependencies]
 askama = "0.12"
 async-trait = "0.1.57"
@@ -21,6 +24,7 @@ axum = "0.8"
 axum-login = "0.17"
 axum-messages = "0.8.0"
 axum-server = { version = "0.7.1", features = ["tls-rustls"] }
+dirs = "6.0.0"
 password-auth = "1.0.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -28,6 +32,7 @@ sqlx = { version = "0.8", features = ["sqlite", "time"] }
 thiserror = "2.0.0"
 time = "0.3.30"
 tokio = { version = "1", features = ["full"] }
+toml = "0.8.20"
 tower-http = { version = "0.6", features = ["fs"] }
 tower-sessions = { version = "0.14.0", default-features = false, features = [
   "signed",

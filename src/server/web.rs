@@ -9,14 +9,19 @@ use axum_messages::MessagesManagerLayer;
 use axum_server::{tls_rustls::RustlsConfig, Handle};
 use serde::Deserialize;
 use sqlx::sqlite::SqlitePool;
-
 use time::Duration;
 use tokio::{signal, task::AbortHandle, time::sleep};
+use tower_http::services::ServeDir;
 use tower_sessions::cookie::Key;
 use tower_sessions_sqlx_store::SqliteStore;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::server::{auth, config::Config, protected, users::Backend};
+use crate::server::{
+    auth,
+    config::{ensure_db_exists, Config},
+    protected,
+    users::Backend,
+};
 
 // Define the request payload structure
 #[derive(Deserialize, Debug)]
@@ -35,7 +40,8 @@ pub struct CreateCheckboxesTodo {
 
 #[tokio::main]
 pub async fn serve() {
-    let server_config = Config::from_env().expect("Couldn't read environement variables");
+    let server_config = Config::from_file().expect("Couldn't read the config file.");
+    ensure_db_exists(&server_config.database_url);
     tracing_subscriber::registry()
         .with(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -53,7 +59,7 @@ pub async fn serve() {
             )
         });
     let session_store = SqliteStore::new(pool.clone());
-    // Create tables if they don't exist
+    // Migrate tables if necessary
     sqlx::migrate!("./migrations")
         .run(&pool)
         .await
@@ -95,19 +101,24 @@ pub async fn serve() {
     let backend = Backend::new(shared_pool.clone());
     let auth_layer = AuthManagerLayerBuilder::new(backend, session_layer).build();
 
-    // TODO: TEST THIS
+    // App
+    //
+    // Creates the app my merging protected & authentification routes with static files.
+    // Add layer for messages and authentification.
     let app = protected::router(shared_pool)
         .route_layer(login_required!(Backend, login_url = "/login"))
         .merge(auth::router())
         .layer(MessagesManagerLayer)
-        .layer(auth_layer);
+        .layer(auth_layer)
+        .nest_service("/static", ServeDir::new("static")) // Serve static files
+    ;
 
     // tokio::spawn(shutdown_signal(deletion_task.abort_handle()));
-    let config = RustlsConfig::from_pem_file(&server_config.cert_path, &server_config.key_path)
+    let tls_config = RustlsConfig::from_pem_file(&server_config.cert_path, &server_config.key_path)
         .await
         .unwrap();
     let addr = SocketAddr::from(([0, 0, 0, 0], server_config.port));
-    axum_server::bind_rustls(addr, config)
+    axum_server::bind_rustls(addr, tls_config)
         .serve(app.into_make_service())
         .await
         .unwrap();

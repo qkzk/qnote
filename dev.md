@@ -5,4 +5,5 @@
 - [ ] IMP: pastel color per note, hashed title -> color
 - [ ] IMP: convert from text to todo
 - [ ] IMP: (breaking change: sql) reorder notes
+- [ ] IMP: <Enter>/<Down> creates an item, <Up> moves up
 

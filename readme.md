@@ -1,6 +1,7 @@
 # QNote
 
-- simple, lightweight, fast note taking application
+- simple, lightweight, fast note taking application built with rust.
+- single user only atm, all notes are stored in a sqlite database. By default it's in `$HOME/.config/qnote/todos.db`
 
 ## Notes 
 
@@ -40,6 +41,35 @@ There's also a [neovim plugin called qnote](https://github.com/qkzk/qnote.nvim) 
 
 ## Seting up your server.
 
-1. Install the server with `cargo install qnote`
-2. Run the server with `qnote`
-3. You need to have an https certificate somewhere on the server and provides the addresses for the adresses as environment variables.
+Requirements :
+
+- A TLS certificate for your server. You can use [Let's Encrypt](https://letsencrypt.org/) which is _a nonprofit Certificate Authority providing TLS certificates_.
+
+1. Install the server with `cargo install qnote` [not deployed yet] 
+
+   or 
+   
+   Build it from source : `git clone https://github.com/qkzk/qnote.git`, `cd qnote` and `cargo build`.
+2. Setup your config file in `$HOME/.config/qnote/config.toml`. You can place your database next to it.
+3. Run the server with `qnote`
+4. Open `https://localhost:4000` in a web browser.
+
+
+## Configuration
+
+```toml 
+# $HOME/.config/qnote/config.toml
+# qnote config file
+
+# Where should the database be stored ? 
+# Replace `user` by your username or change it completely.
+database_url = "/home/user/.config/qnote/todos.db"
+# What port does it use ?
+port = 4000
+# Where is your certificate private key ?
+# Replace `example.com` by your domain name
+key_path = "/etc/letsencrypt/live/example.com/privkey.pem"
+# Where is your certficate full chain ?
+# Replace `example.com` by your domain name
+cert_path = "/etc/letsencrypt/live/example.com/fullchain.pem"
+```

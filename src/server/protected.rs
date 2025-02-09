@@ -10,7 +10,6 @@ use axum::{
 };
 use axum_messages::Messages;
 use sqlx::{query, query_as, sqlite::SqliteQueryResult, Pool, Sqlite, SqlitePool};
-use tower_http::services::ServeDir;
 
 use crate::{
     server::{
@@ -50,7 +49,6 @@ pub fn router(shared_pool: Arc<Pool<Sqlite>>) -> Router<()> {
         .route("/api/patch_todo_text/{id}", patch(self::patch::patch_todo_text),)
         .route("/api/patch_todo_checkboxes/{id}", patch(patch_todo_checkboxes),)
 
-        .nest_service("/static", ServeDir::new("static")) // Serve static files
         .with_state(shared_pool)
 }
 
