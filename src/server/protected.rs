@@ -14,7 +14,7 @@ use tower_http::services::ServeDir;
 
 use crate::{
     server::{
-        users::AuthSession, CreateCheckboxesTodo, CreateTextTodo, DDB_PATH, QUERY_DELETE,
+        users::AuthSession, CreateCheckboxesTodo, CreateTextTodo, QUERY_DELETE,
         QUERY_FETCH_ARCHIVED, QUERY_FETCH_TODOS, QUERY_FETCH_TODO_BY_ID, QUERY_INSERT_CHECKBOXES,
         QUERY_INSERT_TEXT, QUERY_PATCH_CHECKBOXES, QUERY_PATCH_CHECKBOXES_CONTENT,
         QUERY_PATCH_TEXT, QUERY_TOGGLE_ARCHIVE,
@@ -512,7 +512,7 @@ async fn fetch_todos(State(pool): State<Arc<SqlitePool>>, is_archived: bool) -> 
     query_as::<_, todo::Todo>(query)
         .fetch_all(&*pool)
         .await
-        .unwrap_or_else(|error| panic!("sqlx coudln't execute query on {DDB_PATH}: {error:?}"))
+        .unwrap_or_else(|error| panic!("sqlx coudln't execute query : {error:?}"))
 }
 
 async fn fetch_todo_by_id(

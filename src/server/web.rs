@@ -1,4 +1,4 @@
-use std::{net::SocketAddr, sync::Arc};
+use std::{env::var, net::SocketAddr, sync::Arc};
 
 use axum_login::{
     login_required,
@@ -19,11 +19,6 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::server::{auth, protected, users::Backend};
 
-const DEFAULT_PORT: u16 = 4000;
-pub const DDB_PATH: &str = "sqlite:todos.db";
-const KEY_PATH: &str = "/etc/letsencrypt/live/qkzk.ddns.net/privkey.pem";
-const CERT_PATH: &str = "/etc/letsencrypt/live/qkzk.ddns.net/fullchain.pem";
-
 // Define the request payload structure
 #[derive(Deserialize, Debug)]
 pub struct CreateTextTodo {
@@ -39,9 +34,43 @@ pub struct CreateCheckboxesTodo {
     pub todo: Vec<String>,
 }
 
+struct Config {
+    database_url: String,
+    port: u16,
+    key_path: String,
+    cert_path: String,
+}
+
+impl Config {
+    fn from_env() -> Result<Self, String> {
+        let Ok(database_url) = var("DATABASE_URL") else {
+            return Err("DATABASE_URL environement variable isn't set".to_string());
+        };
+        let Ok(port) = var("PORT") else {
+            return Err("PORT environement variable isn't set".to_string());
+        };
+        let port = port.parse::<u16>().map_err(|error| {
+            format!("Error parsing the port from PORT environement variable: {error:?}")
+        })?;
+        let Ok(key_path) = var("KEY_PATH") else {
+            return Err("KEY_PATH environement variable isn't set".to_string());
+        };
+        let Ok(cert_path) = var("CERT_PATH") else {
+            return Err("CERT_PATH environement variable isn't set".to_string());
+        };
+        Ok(Self {
+            database_url,
+            port,
+            key_path,
+            cert_path,
+        })
+    }
+}
+
 #[tokio::main]
 pub async fn serve() {
-    dotenv().ok();
+    // dotenv().ok();
+    let server_config = Config::from_env().expect("Couldn't read environement variables");
     tracing_subscriber::registry()
         .with(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -50,15 +79,25 @@ pub async fn serve() {
         .with(tracing_subscriber::fmt::layer())
         .init();
     // Initialize SQLite connection pool
-    let pool = SqlitePool::connect(DDB_PATH)
+    let pool = SqlitePool::connect(&server_config.database_url)
         .await
-        .unwrap_or_else(|error| panic!("sqlx coudln't open {DDB_PATH}: {error:?}"));
+        .unwrap_or_else(|error| {
+            panic!(
+                "sqlx coudln't open {ddb}: {error:?}",
+                ddb = server_config.database_url
+            )
+        });
     let session_store = SqliteStore::new(pool.clone());
     // Create tables if they don't exist
     sqlx::migrate!("./migrations")
         .run(&pool)
         .await
-        .unwrap_or_else(|error| panic!("sqlx coudln't migrate {DDB_PATH}: {error:?}"));
+        .unwrap_or_else(|error| {
+            panic!(
+                "sqlx coudln't migrate {ddb}: {error:?}",
+                ddb = server_config.database_url
+            )
+        });
     let deletion_task = tokio::task::spawn(
         session_store
             .clone()
@@ -99,10 +138,10 @@ pub async fn serve() {
         .layer(auth_layer);
 
     // tokio::spawn(shutdown_signal(deletion_task.abort_handle()));
-    let config = RustlsConfig::from_pem_file(CERT_PATH, KEY_PATH)
+    let config = RustlsConfig::from_pem_file(&server_config.cert_path, &server_config.key_path)
         .await
         .unwrap();
-    let addr = SocketAddr::from(([0, 0, 0, 0], DEFAULT_PORT));
+    let addr = SocketAddr::from(([0, 0, 0, 0], server_config.port));
     axum_server::bind_rustls(addr, config)
         .serve(app.into_make_service())
         .await
