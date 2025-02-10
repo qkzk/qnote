@@ -31,7 +31,8 @@
     {% when Content::Text with (text) %}
     <section class="text-editor">
       <h3 class="todo-title">
-        <input type="text" id="text-title" class="editable todo-text" placeholder="Title" value="{{ todo.title }}">
+        <input type="text" id="text-title" class="editable todo-text" placeholder="Title" spellcheck="false"
+          value="{{ todo.title }}">
       </h3>
       <div id="text-content" contenteditable="plaintext-only" class="editable" spellcheck="false"
         data-placeholder="Type some item...">{{
@@ -41,7 +42,8 @@
     {% when Content::Checkboxes with (checkbox) %}
     <section class="checkbox-editor">
       <h3>
-        <input type="text" class="editable todo-text" id="checkbox-title" placeholder="Title" value="{{ todo.title }}">
+        <input type="text" class="editable todo-text" id="checkbox-title" placeholder="Title" spellcheck="false"
+          value="{{ todo.title }}">
       </h3>
 
       <ul id="todo-list">
@@ -167,11 +169,81 @@
     }
 
     document.getElementById("save-todo").addEventListener("click", save);
-    let editables = document.getElementsByClassName("editable");
-    for (let i = 0; i < editables.length; i++) {
-      let editable = editables[i];
-      editable.addEventListener("input", save);
+    // let editables = document.getElementsByClassName("editable");
+    // for (let i = 0; i < editables.length; i++) {
+    //   let editable = editables[i];
+    //   editable.addEventListener("input", save);
+    // }
+
+    function attach_enter_backspace_for_todo(editables) {
+
+      for (let i = 0; i < editables.length; i++) {
+        let editable = editables[i];
+
+        editable.addEventListener("keydown", function (event) {
+          let current = event.target;
+
+          // "Enter" : add new item
+          if (event.key === "Enter") {
+
+            event.preventDefault();
+            window.location.replace(`/checkboxes_insert_item/${todoId}`);
+          }
+
+          // "Backspace" on empty item : Delete
+          // TODO: debug this, only works after a refresh
+          else if (event.key === "Backspace" && (current.innerText.trim() === "\n" || current.innerText.trim() === "")) {
+            event.preventDefault();
+            if (i > 1) {
+              let previous = editables[i - 1];
+              if (previous) {
+                previous.focus();
+              }
+              let parent = current.parentElement;
+              parent.remove();
+              save();
+              window.location.replace(`/edit/${todoId}`);
+            }
+          }
+
+          // "up/down" navigate
+          else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            if (i > 0) {
+              let previous = editables[i - 1];
+              if (previous) {
+                previous.focus();
+              }
+            }
+          } else if (event.key === "ArrowDown") {
+            event.preventDefault();
+            if (i + 1 < editables.length) {
+              let next = editables[i + 1];
+              if (next) {
+                next.focus();
+              }
+            }
+          }
+
+          // Prevent line jumps
+          else if (event.key === "Shift" && event.key === "Enter") {
+            event.preventDefault();
+          }
+        });
+      }
     }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      let editables = document.getElementsByClassName("editable");
+      if (!is_text) {
+        attach_enter_backspace_for_todo(editables)
+      }
+      for (let i = 0; i < editables.length; i++) {
+        let editable = editables[i];
+        editable.addEventListener("input", save);
+      }
+    }
+    );
 
 
 
