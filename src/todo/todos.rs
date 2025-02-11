@@ -1,6 +1,7 @@
 use askama::Template;
 
 use axum_messages::Message;
+use pulldown_cmark::{html, Options, Parser};
 use serde::{Deserialize, Serialize};
 use sqlx::{prelude::FromRow, sqlite::SqliteRow, Decode, Encode, Row};
 
@@ -161,9 +162,9 @@ impl Todo {
         }
     }
 
-    pub fn truncated_text(&self) -> String {
+    pub fn marked_text(&self) -> String {
         match &self.content {
-            Content::Text(s) => truncate(s, 30),
+            Content::Text(text) => markdown_to_html(text),
             _ => "".to_string(),
         }
     }
@@ -184,12 +185,17 @@ pub struct EditTemplate {
     pub todo: Todo,
 }
 
-fn truncate(text: &str, max_len: usize) -> String {
-    if text.len() > max_len {
-        format!("{}...", &text[..max_len])
-    } else {
-        text.to_string()
-    }
+fn markdown_to_html(input: &str) -> String {
+    let mut options = Options::empty();
+    options.insert(Options::ENABLE_STRIKETHROUGH);
+    options.insert(Options::ENABLE_TABLES);
+    options.insert(Options::ENABLE_FOOTNOTES);
+    options.insert(Options::ENABLE_MATH);
+
+    let parser = Parser::new_ext(input, options);
+    let mut html_output = String::new();
+    html::push_html(&mut html_output, parser);
+    html_output
 }
 
 #[cfg(test)]

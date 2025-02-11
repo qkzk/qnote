@@ -284,6 +284,15 @@ input[type="checkbox"] {
 
 a {
   text-decoration: none;
+  color: var(--bluey);
+}
+
+a:active {
+  color: var(--lilac);
+}
+
+a:visited {
+  color: var(--bluey);
 }
 
 .space_between {

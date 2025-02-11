@@ -17,3 +17,16 @@ document.getElementById("search").addEventListener("input", function () {
     item.style.display = text.includes(query) ? "block" : "none";
   });
 });
+
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("span.math").forEach(el => {
+      try {
+        katex.render(el.textContent, el, {
+          throwOnError: false,
+          displayMode: el.classList.contains("math-display")
+        });
+      } catch (e) {
+        console.error("KaTeX error:", e);
+      }
+    });
+  });
