@@ -119,11 +119,19 @@
         </svg>
       </button>
     </a>
+    {% if todo.is_text() %}
+    <button id="text-to-todo" class="{{ todo.id }} button_modify">
+      <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#1e1e2e">
+        <path
+          d="M222-200 80-342l56-56 85 85 170-170 56 57-225 226Zm0-320L80-662l56-56 85 85 170-170 56 57-225 226Zm298 240v-80h360v80H520Zm0-320v-80h360v80H520Z" />
+      </svg>
+    </button>
+    {% endif %}
   </footer>
 
   <script>
     const todoId = `{{ todo.id }}`;
-    const is_text = `{{ todo.is_text() }}` == `true`;
+    const isText = `{{ todo.is_text() }}` == `true`;
 
     function save() {
       let title;
@@ -131,7 +139,7 @@
       let route;
       let payload;
 
-      if (is_text) {
+      if (isText) {
         title = document.getElementById("text-title").value;
         route = "patch_todo_text";
         content = document.getElementById("text-content").innerText;
@@ -169,11 +177,6 @@
     }
 
     document.getElementById("save-todo").addEventListener("click", save);
-    // let editables = document.getElementsByClassName("editable");
-    // for (let i = 0; i < editables.length; i++) {
-    //   let editable = editables[i];
-    //   editable.addEventListener("input", save);
-    // }
 
     function attach_enter_backspace_for_todo(editables) {
 
@@ -235,7 +238,7 @@
 
     document.addEventListener("DOMContentLoaded", function () {
       let editables = document.getElementsByClassName("editable");
-      if (!is_text) {
+      if (!isText) {
         attach_enter_backspace_for_todo(editables)
       }
       for (let i = 0; i < editables.length; i++) {
@@ -357,7 +360,7 @@
       }
 
       focusLastTodo();
-      if (!is_text) {
+      if (!isText) {
         slist(document.getElementById("todo-list"));
       }
     });
@@ -435,6 +438,31 @@
         };
       }
     }
+
+    if (isText) {
+      let button = document.getElementById("text-to-todo");
+      button.addEventListener("click", text_to_todo);
+    }
+
+    function text_to_todo() {
+      fetch(`/api/patch_text_to_todo/${todoId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json"
+        },
+      })
+        .then(response => {
+          if (!response.ok) {
+            alert("Error converting text into checkboxes.");
+          } else {
+            window.location.reload();
+          }
+        })
+        .catch(error => console.error("Error:", error));
+
+    }
+
+
 
 
 

@@ -2,6 +2,7 @@ mod auth;
 mod config;
 mod protected;
 mod queries;
+mod sql;
 mod users;
 mod web;
 

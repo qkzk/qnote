@@ -49,12 +49,14 @@ pub const QUERY_PATCH_TEXT: &str = "
 pub const QUERY_PATCH_CHECKBOXES: &str = "
     UPDATE todos
     SET content = ?,
-        title = ?
+        title = ?,
+        kind = 'Checkboxes'
     WHERE id=?
     ";
 
 pub const QUERY_PATCH_CHECKBOXES_CONTENT: &str = "
     UPDATE todos 
-    SET content=?
+    SET content=?,
+        kind = 'Checkboxes'
     WHERE id=?
     ";
