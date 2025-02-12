@@ -20,7 +20,7 @@
   </header>
 
   <main>
-    <ul class="messages">
+    <ul class="messages dlist">
       {% for message in messages %}
       <li class="message">
         <span><strong>{{ message }}</strong></span>
@@ -46,7 +46,7 @@
           value="{{ todo.title }}">
       </h3>
 
-      <ul id="todo-list">
+      <ul id="todo-list" class="dlist">
         {% for (index,item) in checkbox.todo.iter().enumerate() %}
         <li id="li-todo-{{ index }}" class="todo-item">
           <input type="checkbox" class="move-to-done" id="move-to-done-{{ index }}">
@@ -71,7 +71,7 @@
           </svg>
         </button>
       </a>
-      <ul id="done-list">
+      <ul id="done-list" class="dlist">
         {% for (index, item) in checkbox.done.iter().enumerate() %}
         <li id="li-done-{{ index }}" class="todo-item done-item">
           <input type="checkbox" class="move-to-todo" id="move-to-todo-{{ index }}" checked>

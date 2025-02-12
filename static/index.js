@@ -2,7 +2,6 @@ const todos = document.getElementsByClassName("todo-link");
 for (let i = 0; i < todos.length; i++) {
   let todo = todos[i];
   let todo_id = todo.classList[0];
-  console.log(todo);
   todo.addEventListener("click", function () {
     window.open(`/edit/${todo_id}`, "_self")
   });

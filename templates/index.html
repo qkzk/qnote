@@ -28,14 +28,14 @@
 
   <main>
     <section>
-      <ul class="messages">
+      <ul class="messages dlist">
         {% for message in messages %}
         <li class="message">
           <span><strong>{{ message }}</strong></span>
         </li>
         {% endfor %}
       </ul>
-      <ul id="todo-list">
+      <ul id="todo-list" class="dlist">
         {% for todo in todos %}
         <li class="{{ todo.id }} todo-link todo" id="li-{{ todo.id }}">
           <div class="todo space_between">
@@ -69,15 +69,16 @@
                 </button></a>
             </div>
           </div>
-          <div class="todo-content">
+          <div class="todo-content text-data">
 
+            {% match todo.content %}
+            {% when Content::Text with (text) %}
             <p class="todo-text text-data">
-              {% match todo.content %}
-              {% when Content::Text with (text) %}
               {{ todo.marked_text()|safe}}
-
-              {% when Content::Checkboxes with (checkboxes) %}
-            <ul>
+            </p>
+            {% when Content::Checkboxes with (checkboxes) %}
+            <p class="todo-text text-data">
+            <ul class="dlist">
               {% for item in checkboxes.todo %}
               <li class="todo-text">
                 <input type="checkbox" class="move-to-done">
@@ -85,7 +86,7 @@
               </li>
               {% endfor %}
             </ul>
-            <ul>
+            <ul class="dlist">
               {% for item in checkboxes.done %}
               <li class="done-text">
                 <input type="checkbox" class="move-to-todo" checked>
@@ -93,8 +94,8 @@
               </li>
               {% endfor %}
             </ul>
-            {% endmatch %}
             </p>
+            {% endmatch %}
           </div>
 
         </li>

@@ -1,7 +1,7 @@
 :root {
   --dark1: #1e1e2e;
-  --dark2: #28283a;
   --dark2: #2e2e3e;
+  --dark3: #28283a;
   --dark4: #3e3e4e;
   --dark5: #7f849c;
   --bluey: #b4befe;
@@ -113,9 +113,9 @@ main {
   transform: translateY(-30%);
 }
 
-ul {
+ul.dlist {
   list-style: none;
-  padding: 0;
+  padding-left: 15px;
 }
 
 ul#todo-list {
@@ -123,10 +123,12 @@ ul#todo-list {
   padding: 0;
 }
 
-ul li {
+ul li.todo-item,
+ul li.done-item,
+ul li.todo {
   align-items: center;
   border-radius: 5px;
-  display: block;
+  /* display: block; */
   padding: 5px;
 }
 
@@ -298,4 +300,8 @@ a:visited {
 .space_between {
   display: flex;
   justify-content: space-between;
+}
+
+.text-data {
+  padding-left: 15px;
 }
