@@ -57,7 +57,7 @@ mod get {
         State(pool): State<Arc<SqlitePool>>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            return StatusCode::FORBIDDEN.into_response();
         }
         let todos = sql::select_todos(State(pool), false).await;
         let template = IndexTemplate {
@@ -79,7 +79,7 @@ mod get {
         State(pool): State<Arc<SqlitePool>>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            return StatusCode::FORBIDDEN.into_response();
         }
         let todos = sql::select_todos(State(pool), true).await;
         let template = IndexTemplate {
@@ -102,7 +102,7 @@ mod get {
         Path(id): Path<u32>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            return StatusCode::FORBIDDEN.into_response();
         }
         let todo = sql::select_todo_by_id(State(pool), Path(id))
             .await
@@ -124,7 +124,7 @@ mod get {
         State(pool): State<Arc<SqlitePool>>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            return StatusCode::FORBIDDEN.into_response();
         }
         let sql_query_result =
             sql::insert_text(State(pool.clone()), "".to_string(), "".to_string())
@@ -139,7 +139,7 @@ mod get {
         State(pool): State<Arc<SqlitePool>>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            return StatusCode::FORBIDDEN.into_response();
         }
         let sql_query_result =
             sql::insert_checkboxes(State(pool.clone()), "".to_string(), Checkboxes::default())
@@ -155,7 +155,7 @@ mod get {
         Path(id): Path<u32>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            return StatusCode::FORBIDDEN.into_response();
         }
         delete::delete_todo_by_id(auth_session, State(pool.clone()), Path(id))
             .await
@@ -169,7 +169,7 @@ mod get {
         Path(id): Path<u32>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            return StatusCode::FORBIDDEN.into_response();
         }
         tracing::info!("checkboxes_insert_item: id {id}");
         let todo = get_todo_by_id(auth_session, State(pool.clone()), Path(id)).await;
@@ -196,7 +196,7 @@ mod get {
         Path((id, index)): Path<(u32, u32)>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            return StatusCode::FORBIDDEN.into_response();
         }
         tracing::info!("delete_todo_item: id {id}");
         let todo = get_todo_by_id(auth_session, State(pool.clone()), Path(id)).await;
@@ -219,7 +219,7 @@ mod get {
         Path((id, index)): Path<(u32, u32)>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            return StatusCode::FORBIDDEN.into_response();
         }
         tracing::info!("delete_done_item: id {id}");
         let todo = get_todo_by_id(auth_session, State(pool.clone()), Path(id)).await;
@@ -242,7 +242,7 @@ mod get {
         Path((id, index)): Path<(u32, u32)>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            return StatusCode::FORBIDDEN.into_response();
         }
         tracing::info!("move_to_done: id {id}");
         let todo = get_todo_by_id(auth_session, State(pool.clone()), Path(id)).await;
@@ -265,7 +265,7 @@ mod get {
         Path((id, index)): Path<(u32, u32)>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            return StatusCode::FORBIDDEN.into_response();
         }
         tracing::info!("move_to_todo: id {id}");
         let todo = get_todo_by_id(auth_session, State(pool.clone()), Path(id)).await;
@@ -287,7 +287,7 @@ mod get {
         State(pool): State<Arc<SqlitePool>>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            return StatusCode::FORBIDDEN.into_response();
         }
         Json(sql::select_todos(State(pool), false).await).into_response()
     }
