@@ -29,3 +29,25 @@ document.getElementById("search").addEventListener("input", function () {
       }
     });
   });
+
+let toggle_archives = document.getElementsByClassName("toggle_archive");
+for (let i = 0; i < toggle_archives.length; i++) {
+  let button = toggle_archives[i];
+  let id = button.classList[0];
+  button.addEventListener("click", function () {
+      fetch(`/api/toggle_archived/${id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json"
+        },
+      })
+        .then(response => {
+          if (!response.ok) {
+            alert("Error saving todo.");
+          } else {
+            window.location.reload();
+          }
+        })
+        .catch(error => console.error("Error:", error));
+  });
+}

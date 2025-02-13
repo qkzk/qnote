@@ -19,14 +19,12 @@ use crate::{
 #[rustfmt::skip]
 pub fn router(shared_pool: Arc<Pool<Sqlite>>) -> Router<()> {
     Router::new()
-        // .route("/", get(self::get::protected))
         .route("/", get(self::get::show_todos))
         .route("/archived", get(self::get::show_archived))
         .route("/edit/{id}", get(self::get::edit))
         .route("/new_text", get(self::get::new_text))
         .route("/new_checkbox", get(self::get::new_checkbox))
         .route("/delete/{id}", get(self::get::delete_todo))
-        .route("/archive_todo/{id}", get(self::get::archive_todo))
         .route("/checkboxes_insert_item/{id}", get(self::get::checkboxes_insert_item),)
         .route("/delete_todo_item/{id}/{index}", get(self::get::delete_todo_item),)
         .route("/delete_done_item/{id}/{index}", get(self::get::delete_done_item),)
@@ -191,21 +189,6 @@ mod get {
             .await
             .unwrap_or_default();
         Redirect::to("/").into_response()
-    }
-
-    pub async fn archive_todo(
-        auth_session: AuthSession,
-        State(pool): State<Arc<SqlitePool>>,
-        Path(id): Path<u32>,
-    ) -> impl IntoResponse {
-        if auth_session.user.is_none() {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-        }
-        tracing::info!("archive_todo: id {id}");
-        let response =
-            patch::patch_toggle_archived(auth_session, State(pool.clone()), Path(id)).await;
-        println!("{response:#?}");
-        Redirect::permanent("/").into_response()
     }
 
     pub async fn checkboxes_insert_item(
