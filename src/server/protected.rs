@@ -121,7 +121,6 @@ mod get {
 
     pub async fn new_text(
         auth_session: AuthSession,
-        messages: Messages,
         State(pool): State<Arc<SqlitePool>>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
@@ -132,25 +131,11 @@ mod get {
                 .await
                 .unwrap_or_default();
         let last_row_id = sql_query_result.last_insert_rowid();
-
-        let todo = sql::select_todo_by_id(State(pool), Path(last_row_id as u32))
-            .await
-            .unwrap_or_default();
-        let template = EditTemplate {
-            messages: messages.into_iter().collect(),
-            todo,
-        };
-        Html(
-            template
-                .render()
-                .unwrap_or_else(|error| panic!("Askama couldn't render template: {error:?}")),
-        )
-        .into_response()
+        Redirect::to(&format!("/edit/{last_row_id}")).into_response()
     }
 
     pub async fn new_checkbox(
         auth_session: AuthSession,
-        messages: Messages,
         State(pool): State<Arc<SqlitePool>>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
@@ -161,20 +146,7 @@ mod get {
                 .await
                 .unwrap_or_default();
         let last_row_id = sql_query_result.last_insert_rowid();
-
-        let todo = sql::select_todo_by_id(State(pool), Path(last_row_id as u32))
-            .await
-            .unwrap_or_default();
-        let template = EditTemplate {
-            messages: messages.into_iter().collect(),
-            todo,
-        };
-        Html(
-            template
-                .render()
-                .unwrap_or_else(|error| panic!("Askama couldn't render template: {error:?}")),
-        )
-        .into_response()
+        Redirect::to(&format!("/edit/{last_row_id}")).into_response()
     }
 
     pub async fn delete_todo(

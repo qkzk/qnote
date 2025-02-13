@@ -438,8 +438,7 @@
     }
 
     if (isText) {
-      let button = document.getElementById("text-to-todo");
-      button.addEventListener("click", text_to_todo);
+      document.getElementById("text-to-todo").addEventListener("click", text_to_todo);
     }
 
     function text_to_todo() {
@@ -476,8 +475,7 @@
         })
         .catch(error => console.error("Error:", error));
     }
-    let button_toggle_archive = document.getElementById("toggle_archive");
-    button_toggle_archive.addEventListener("click", toggle_archive);
+    document.getElementById("toggle_archive").addEventListener("click", toggle_archive);
   </script>
 </body>
 
