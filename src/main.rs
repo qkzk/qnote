@@ -1,6 +1,6 @@
 use qnote::server::*;
 
 fn main() {
-    println!("Hello qnote!");
+    println!("Starting qnote server");
     serve();
 }

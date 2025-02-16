@@ -7,10 +7,8 @@ use axum_login::{
 };
 use axum_messages::MessagesManagerLayer;
 use axum_server::{tls_rustls::RustlsConfig, Handle};
-use serde::Deserialize;
 use sqlx::sqlite::SqlitePool;
 use time::Duration;
-use tokio::{signal, task::AbortHandle, time::sleep};
 use tower_http::services::ServeDir;
 use tower_sessions::cookie::Key;
 use tower_sessions_sqlx_store::SqliteStore;
@@ -22,21 +20,6 @@ use crate::server::{
     protected,
     users::Backend,
 };
-
-// Define the request payload structure
-#[derive(Deserialize, Debug)]
-pub struct CreateTextTodo {
-    pub title: String,
-    pub content: String,
-}
-
-// Define the request payload structure
-#[derive(Deserialize, Debug)]
-pub struct CreateCheckboxesTodo {
-    pub title: String,
-    pub done: Vec<String>,
-    pub todo: Vec<String>,
-}
 
 #[tokio::main]
 pub async fn serve() {
@@ -125,45 +108,4 @@ pub async fn serve() {
 
     println!("shuting down");
     deletion_task.await.unwrap().unwrap();
-}
-
-async fn graceful_shutdown(handle: Handle) {
-    // Wait 10 seconds.
-    sleep(std::time::Duration::from_secs(10)).await;
-
-    println!("sending graceful shutdown signal");
-
-    // Signal the server to shutdown using Handle.
-    handle.graceful_shutdown(Some(std::time::Duration::from_secs(30)));
-
-    // Print alive connection count every second.
-    loop {
-        sleep(std::time::Duration::from_secs(1)).await;
-
-        println!("alive connections: {}", handle.connection_count());
-    }
-}
-
-async fn shutdown_signal(deletion_task_abort_handle: AbortHandle) {
-    let ctrl_c = async {
-        signal::ctrl_c()
-            .await
-            .expect("failed to install Ctrl+C handler");
-    };
-
-    #[cfg(unix)]
-    let terminate = async {
-        signal::unix::signal(signal::unix::SignalKind::terminate())
-            .expect("failed to install signal handler")
-            .recv()
-            .await;
-    };
-
-    #[cfg(not(unix))]
-    let terminate = std::future::pending::<()>();
-
-    tokio::select! {
-        _ = ctrl_c => { deletion_task_abort_handle.abort() },
-        _ = terminate => { deletion_task_abort_handle.abort() },
-    }
 }

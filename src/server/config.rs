@@ -12,7 +12,7 @@ use serde::Deserialize;
 fn parse_args() -> Option<String> {
     let mut args = env::args().skip(1);
     if let Some(arg) = args.next() {
-        match &arg[..] {
+        match arg.as_str() {
             "-h" | "--help" => {
                 println!("{help}", help = help());
                 exit(0)
@@ -40,10 +40,7 @@ fn parse_args() -> Option<String> {
 }
 
 fn version() -> (&'static str, &'static str) {
-    let version = env!("CARGO_PKG_VERSION");
-    let name = env!("CARGO_PKG_NAME");
-
-    (version, name)
+    (env!("CARGO_PKG_VERSION"), env!("CARGO_PKG_NAME"))
 }
 
 fn help() -> &'static str {
