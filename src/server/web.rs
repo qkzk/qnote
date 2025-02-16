@@ -19,11 +19,13 @@ use crate::server::{
     config::{ensure_db_exists, Config},
     protected,
     users::Backend,
+    Arguments,
 };
 
 #[tokio::main]
 pub async fn serve() {
-    let server_config = Config::from_file().expect("Couldn't read the config file.");
+    let args = Arguments::parse();
+    let server_config = Config::from_file(args).expect("Couldn't read the config file.");
     ensure_db_exists(&server_config.database_url);
     tracing_subscriber::registry()
         .with(

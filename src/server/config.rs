@@ -3,40 +3,60 @@ use std::{env, fs, path::PathBuf, process::exit};
 use dirs::config_dir;
 use serde::Deserialize;
 
-/// Parse the command line arguments and return the provided config file path, if any.
-/// If the program was started with :
-/// -c or --config <FILE> returns this FILE as an `Option<String>`.
-/// -h or --help : displays help and exits.
-/// -v or --version : displays version and exits.
-/// any other argument : displays an error message and exits.
-fn parse_args() -> Option<String> {
-    let mut args = env::args().skip(1);
-    if let Some(arg) = args.next() {
-        match arg.as_str() {
-            "-h" | "--help" => {
-                println!("{help}", help = help());
-                exit(0)
-            }
-            "-v" | "--version" => {
-                let (version, name) = version();
-                println!("{name} {version}");
-                exit(0)
-            }
-            "-c" | "--config" => {
-                if let Some(arg_config) = args.next() {
-                    return Some(arg_config.to_owned());
-                } else {
-                    eprintln!("No value specified for parameter --config.");
-                    exit(2);
+#[derive(Default)]
+pub struct Arguments {
+    help: bool,
+    version: bool,
+    config: Option<String>,
+}
+
+impl Arguments {
+    /// Parse the command line arguments and return the provided config file path, if any.
+    /// If the program was started with :
+    /// -c or --config <FILE> returns this FILE as an `Option<String>`.
+    /// -h or --help : displays help and exits.
+    /// -v or --version : displays version and exits.
+    /// any other argument : displays an error message and exits.
+    pub fn parse() -> Self {
+        let mut args = env::args().skip(1);
+        let mut help = false;
+        let mut version = false;
+        let mut config = None;
+        if let Some(arg) = args.next() {
+            match arg.as_str() {
+                "-h" | "--help" => {
+                    help = true;
+                }
+                "-v" | "--version" => {
+                    version = true;
+                }
+                "-c" | "--config" => {
+                    if let Some(arg_config) = args.next() {
+                        config = Some(arg_config.to_owned());
+                    }
+                }
+                _ => {
+                    eprintln!("Unknown argument {}", arg);
                 }
             }
-            _ => {
-                eprintln!("Unknown argument {}", arg);
-                exit(1)
-            }
+        }
+        Self {
+            help,
+            version,
+            config,
         }
     }
-    None
+}
+
+pub fn early_exit(args: Arguments) {
+    if args.help {
+        println!("{help}", help = help());
+        exit(0)
+    } else if args.version {
+        let (version, name) = version();
+        println!("{name} {version}");
+        exit(0)
+    }
 }
 
 fn version() -> (&'static str, &'static str) {
@@ -64,8 +84,8 @@ pub struct Config {
 }
 
 impl Config {
-    pub fn from_file() -> Result<Self, &'static str> {
-        let config_path = Config::get_config_path();
+    pub fn from_file(args: Arguments) -> Result<Self, &'static str> {
+        let config_path = Config::get_config_path(args.config);
         let Ok(contents) = fs::read_to_string(&config_path) else {
             return Err("Coudln't find config path at `$HOME/.config/qnote/config.toml`");
         };
@@ -73,8 +93,8 @@ impl Config {
             .map_err(|_| "Error parsing toml content from `$HOME/.config/qnote/config.toml`")
     }
 
-    fn get_config_path() -> PathBuf {
-        if let Some(config_file) = parse_args() {
+    fn get_config_path(config_file: Option<String>) -> PathBuf {
+        if let Some(config_file) = config_file {
             let path = PathBuf::from(config_file);
             if !path.exists() {
                 eprintln!("Couldn't find config file {path}", path = path.display());
