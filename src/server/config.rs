@@ -48,7 +48,7 @@ impl Arguments {
     }
 }
 
-pub fn early_exit(args: Arguments) {
+pub fn early_exit(args: &Arguments) {
     if args.help {
         println!("{help}", help = help());
         exit(0)
