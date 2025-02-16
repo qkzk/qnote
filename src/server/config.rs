@@ -1,7 +1,62 @@
-use std::{fs, path::PathBuf};
+use std::{env, fs, path::PathBuf, process::exit};
 
 use dirs::config_dir;
 use serde::Deserialize;
+
+/// Parse the command line arguments and return the provided config file path, if any.
+/// If the program was started with :
+/// -c or --config <FILE> returns this FILE as an `Option<String>`.
+/// -h or --help : displays help and exits.
+/// -v or --version : displays version and exits.
+/// any other argument : displays an error message and exits.
+fn parse_args() -> Option<String> {
+    let mut args = env::args().skip(1);
+    if let Some(arg) = args.next() {
+        match &arg[..] {
+            "-h" | "--help" => {
+                println!("{help}", help = help());
+                exit(0)
+            }
+            "-v" | "--version" => {
+                let (version, name) = version();
+                println!("{name} {version}");
+                exit(0)
+            }
+            "-c" | "--config" => {
+                if let Some(arg_config) = args.next() {
+                    return Some(arg_config.to_owned());
+                } else {
+                    eprintln!("No value specified for parameter --config.");
+                    exit(2);
+                }
+            }
+            _ => {
+                eprintln!("Unknown argument {}", arg);
+                exit(1)
+            }
+        }
+    }
+    None
+}
+
+fn version() -> (&'static str, &'static str) {
+    let version = env!("CARGO_PKG_VERSION");
+    let name = env!("CARGO_PKG_NAME");
+
+    (version, name)
+}
+
+fn help() -> &'static str {
+    "qnote: a simple note taking & todo server
+
+Once started, visit https://localhost:4000
+
+usage:
+qnote -v, --version         print version & exit
+qnote -h, --help            print help & exit
+qnote -c, --config <path>   use <path> as config file. Defaults to $HOME/.config/qnote/config.toml
+"
+}
 
 #[derive(Debug, Deserialize)]
 pub struct Config {
@@ -22,9 +77,21 @@ impl Config {
     }
 
     fn get_config_path() -> PathBuf {
-        let mut path = config_dir().unwrap_or_else(|| PathBuf::from("."));
-        path.push("qnote/config.toml");
-        path
+        if let Some(config_file) = parse_args() {
+            let path = PathBuf::from(config_file);
+            if !path.exists() {
+                eprintln!("Couldn't find config file {path}", path = path.display());
+                exit(2);
+            } else {
+                println!("Found config file {path}", path = path.display());
+            }
+            path
+        } else {
+            let mut path = config_dir().unwrap_or_else(|| PathBuf::from("."));
+            path.push("qnote/config.toml");
+            println!("Using default config file {path}", path = path.display());
+            path
+        }
     }
 }
 

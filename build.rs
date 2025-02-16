@@ -1,5 +1,6 @@
+use std::fs::{self};
+
 use dirs::config_dir;
-use std::fs;
 
 const DEFAULT_CONFIG: &str = r#"
 # qnote config file
@@ -30,6 +31,11 @@ fn main() {
         if !config_file.exists() {
             fs::write(&config_file, DEFAULT_CONFIG).expect("Failed to create default config.toml");
             println!("Created default config at {:?}", config_file);
+        }
+        let database_file = config_path.join("todos.db");
+        if !database_file.exists() {
+            fs::File::create(&database_file).expect("Failed to create database file.");
+            println!("Created database at {:?}", database_file);
         }
     }
 }
