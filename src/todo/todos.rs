@@ -17,26 +17,6 @@ impl Default for Content {
     }
 }
 
-// impl From<Option<String>> for Content {
-//     fn from(s: Option<String>) -> Self {
-//         let Some(s) = s else {
-//             return Self::default();
-//         };
-//         let Some((_, content)) = s.split_once(':') else {
-//             return Self::default();
-//         };
-//         let content = content.strip_suffix("\"}").unwrap().to_string();
-//         if s.starts_with("{\"Text}") {
-//             Self::Text(content)
-//         } else {
-//             let read = serde_json::from_str::<Checkboxes>(&content);
-//             println!("From to Content {read:#?}");
-//             Self::Checkboxes(read.unwrap())
-//             // Self::Checkboxes(Checkboxes::default())
-//         }
-//     }
-// }
-
 #[derive(Default, Debug, Clone, Serialize, Deserialize, FromRow, Encode, Decode)]
 pub struct Checkboxes {
     pub todo: Vec<String>,

@@ -112,12 +112,6 @@ impl Config {
     }
 }
 
-pub fn get_db_path() -> PathBuf {
-    let mut path = config_dir().unwrap_or_else(|| PathBuf::from("."));
-    path.push("qnote/todos.db");
-    path
-}
-
 pub fn ensure_db_exists(db_str: &str) {
     let db_path = PathBuf::from(db_str);
     if !db_path.exists() {
