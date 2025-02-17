@@ -373,9 +373,8 @@ mod delete {
 }
 
 mod patch {
-    use crate::server::sql;
-
     use super::*;
+    use crate::server::sql;
 
     pub async fn patch_toggle_archived(
         auth_session: AuthSession,
