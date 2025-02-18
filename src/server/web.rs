@@ -44,9 +44,13 @@ pub mod server_builder {
     /// Returns a server, ready to serve the routes.
     #[tokio::main]
     pub async fn build() -> Server {
+        setup_tracing_subscriber();
         let args = parse_args_and_leave_early();
         let server_config = Config::from_file(args).expect("Couldn't read the config file.");
-        setup_tracing_subscriber();
+        tracing::info!(
+            "Starting qnote server on port {port}",
+            port = server_config.port
+        );
         let pool = setup_sql_pool(&server_config.database_url).await;
         let session_store = setup_session_store(pool.clone()).await;
         let deletion_task = setup_deletion_task(session_store.clone());
@@ -175,7 +179,7 @@ impl Server {
             .await
             .expect("Error running the server");
 
-        println!("shuting down");
+        tracing::info!("shuting down");
         self.deletion_task.await.unwrap().unwrap();
     }
 }

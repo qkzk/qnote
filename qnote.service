@@ -1,0 +1,14 @@
+[Unit]
+Description=Qnote Development Server
+After=network.target
+
+[Service]
+ExecStart=/path/to/your/executable/qnote -c /path/to/your/config/file/config.toml
+Restart=always
+WorkingDirectory=/path/to/your/executable/qnote
+Environment=RUST_LOG=info
+StandardOutput=append:/var/log/qnote.log
+StandardError=append:/var/log/qnote.err.log
+
+[Install]
+WantedBy=multi-user.target

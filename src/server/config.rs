@@ -7,7 +7,7 @@ use serde::Deserialize;
 pub struct Arguments {
     help: bool,
     version: bool,
-    config: Option<String>,
+    pub config: Option<String>,
 }
 
 impl Arguments {
@@ -87,10 +87,9 @@ impl Config {
     pub fn from_file(args: Arguments) -> Result<Self, &'static str> {
         let config_path = Config::get_config_path(args.config);
         let Ok(contents) = fs::read_to_string(&config_path) else {
-            return Err("Coudln't find config path at `$HOME/.config/qnote/config.toml`");
+            return Err("Coudln't read config file");
         };
-        toml::from_str::<Config>(&contents)
-            .map_err(|_| "Error parsing toml content from `$HOME/.config/qnote/config.toml`")
+        toml::from_str::<Config>(&contents).map_err(|_| "Invalid config file")
     }
 
     fn get_config_path(config_file: Option<String>) -> PathBuf {
@@ -100,7 +99,7 @@ impl Config {
                 eprintln!("Couldn't find config file {path}", path = path.display());
                 exit(2);
             } else {
-                println!("Found config file {path}", path = path.display());
+                tracing::info!("Config file {path}", path = path.display());
             }
             path
         } else {
