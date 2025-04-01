@@ -25,7 +25,7 @@ pub fn router(shared_pool: Arc<Pool<Sqlite>>) -> Router<()> {
         .route("/new_text", get(self::get::new_text))
         .route("/new_checkbox", get(self::get::new_checkbox))
         .route("/delete/{id}", get(self::get::delete_todo))
-        .route("/checkboxes_insert_item/{id}", get(self::get::checkboxes_insert_item),)
+        .route("/checkboxes_insert_item/{id}/{index}", get(self::get::checkboxes_insert_item),)
         .route("/delete_todo_item/{id}/{index}", get(self::get::delete_todo_item),)
         .route("/delete_done_item/{id}/{index}", get(self::get::delete_done_item),)
         .route("/move_to_done/{id}/{index}", get(self::get::move_to_done))
@@ -166,7 +166,7 @@ mod get {
     pub async fn checkboxes_insert_item(
         auth_session: AuthSession,
         State(pool): State<Arc<SqlitePool>>,
-        Path(id): Path<u32>,
+        Path((id, index)): Path<(u32, u32)>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
             return StatusCode::FORBIDDEN.into_response();
@@ -175,7 +175,7 @@ mod get {
         let todo = get_todo_by_id(auth_session, State(pool.clone()), Path(id)).await;
         tracing::info!("checkboxes_insert_item found id {id}: todo {todo:#?}");
         if let Ok(mut todo) = todo {
-            todo.push_empty_item();
+            todo.insert_empty_item(index);
             if let Some(checkboxes) = todo.checkboxes() {
                 let _ = sql::update_checkboxes_content(
                     State(pool.clone()),

@@ -4,4 +4,5 @@
 - [ ] BUG: footer out of sight on phone
 - [ ] IMP: save should be easy to access
 - [ ] IMP: (breaking change: sql) reorder notes
+- [ ] IMP: pressing Enter should insert an item below
 

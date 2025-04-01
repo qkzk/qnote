@@ -188,7 +188,7 @@
           if (event.key === "Enter") {
 
             event.preventDefault();
-            window.location.replace(`/checkboxes_insert_item/${todoId}`);
+            window.location.replace(`/checkboxes_insert_item/${todoId}/${i}`);
           }
 
           // "Backspace" on empty item : Delete
@@ -358,6 +358,7 @@
       }
 
       focusLastTodo();
+      moveCursorToEnd();
       if (!isText) {
         slist(document.getElementById("todo-list"));
       }
@@ -368,7 +369,13 @@
       if (todos.length > 0) {
         const lastTodo = todos[todos.length - 1];
         lastTodo.focus();
+      }
+    }
 
+    function moveCursorToEnd() {
+      const todos = document.querySelectorAll(".todo-input"); // Adjust selector if needed
+      if (todos.length > 0) {
+        const lastTodo = todos[todos.length - 1];
         // Move cursor to the end of the text
         const range = document.createRange();
         const selection = window.getSelection();

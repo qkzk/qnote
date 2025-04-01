@@ -40,8 +40,8 @@ impl Checkboxes {
         self.todo.push(item);
     }
 
-    fn push(&mut self, item: String) {
-        self.todo.push(item);
+    fn insert(&mut self, index: usize, item: String) {
+        self.todo.insert(index + 1, item);
     }
 }
 
@@ -89,10 +89,10 @@ impl Todo {
         matches!(self.content, Content::Text(_))
     }
 
-    pub fn push_empty_item(&mut self) {
+    pub fn insert_empty_item(&mut self, index: u32) {
         match &mut self.content {
             Content::Text(_) => (),
-            Content::Checkboxes(ref mut checks) => checks.push("".to_string()),
+            Content::Checkboxes(ref mut checks) => checks.insert(index as _, "".to_string()),
         }
     }
 
