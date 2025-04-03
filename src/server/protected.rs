@@ -107,9 +107,15 @@ mod get {
         let todo = sql::select_todo_by_id(State(pool), Path(id))
             .await
             .unwrap_or_default();
+        let focused = if let Some(checkboxes) = todo.checkboxes() {
+            (checkboxes.todo.len() as u32).saturating_sub(1)
+        } else {
+            0
+        };
         let template = EditTemplate {
             messages: messages.into_iter().collect(),
             todo,
+            focused,
         };
         Html(
             template
@@ -185,9 +191,20 @@ mod get {
                 .await;
             }
         }
-        let uri = format!("/edit/{id}");
-        tracing::info!("checkboxes_insert_item redirect to {uri}");
-        Redirect::to(&uri).into_response()
+        let todo = sql::select_todo_by_id(State(pool), Path(id))
+            .await
+            .unwrap_or_default();
+        let template = EditTemplate {
+            messages: vec![],
+            todo,
+            focused: index + 1,
+        };
+        Html(
+            template
+                .render()
+                .unwrap_or_else(|error| panic!("Askama couldn't render template: {error:?}")),
+        )
+        .into_response()
     }
 
     pub async fn delete_todo_item(

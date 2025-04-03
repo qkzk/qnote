@@ -163,6 +163,7 @@ pub struct IndexTemplate {
 pub struct EditTemplate {
     pub messages: Vec<Message>,
     pub todo: Todo,
+    pub focused: u32,
 }
 
 fn markdown_to_html(input: &str) -> String {

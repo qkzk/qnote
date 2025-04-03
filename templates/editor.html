@@ -130,6 +130,8 @@
   <script>
     const todoId = `{{ todo.id }}`;
     const isText = `{{ todo.is_text() }}` == `true`;
+    const focused = `{{ focused }}`;
+    console.log(focused);
 
     function save() {
       let title;
@@ -367,7 +369,7 @@
     function focusLastTodo() {
       const todos = document.querySelectorAll(".todo-input"); // Adjust selector if needed
       if (todos.length > 0) {
-        const lastTodo = todos[todos.length - 1];
+        const lastTodo = todos[focused];
         lastTodo.focus();
       }
     }
@@ -375,7 +377,7 @@
     function moveCursorToEnd() {
       const todos = document.querySelectorAll(".todo-input"); // Adjust selector if needed
       if (todos.length > 0) {
-        const lastTodo = todos[todos.length - 1];
+        const lastTodo = todos[focused];
         // Move cursor to the end of the text
         const range = document.createRange();
         const selection = window.getSelection();
