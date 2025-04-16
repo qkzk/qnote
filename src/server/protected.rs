@@ -26,6 +26,7 @@ pub fn router(shared_pool: Arc<Pool<Sqlite>>) -> Router<()> {
         .route("/new_checkbox", get(self::get::new_checkbox))
         .route("/delete/{id}", get(self::get::delete_todo))
         .route("/checkboxes_insert_item/{id}/{index}", get(self::get::checkboxes_insert_item),)
+        .route("/checkboxes_insert_item/{id}", get(self::get::checkboxes_insert_item_default),)
         .route("/delete_todo_item/{id}/{index}", get(self::get::delete_todo_item),)
         .route("/delete_done_item/{id}/{index}", get(self::get::delete_done_item),)
         .route("/move_to_done/{id}/{index}", get(self::get::move_to_done))
@@ -182,6 +183,48 @@ mod get {
         tracing::info!("checkboxes_insert_item found id {id}: todo {todo:#?}");
         if let Ok(mut todo) = todo {
             todo.insert_empty_item(index);
+            if let Some(checkboxes) = todo.checkboxes() {
+                let _ = sql::update_checkboxes_content(
+                    State(pool.clone()),
+                    todo.id,
+                    checkboxes.to_owned(),
+                )
+                .await;
+            }
+        }
+        let todo = sql::select_todo_by_id(State(pool), Path(id))
+            .await
+            .unwrap_or_default();
+        let template = EditTemplate {
+            messages: vec![],
+            todo,
+            focused: index + 1,
+        };
+        Html(
+            template
+                .render()
+                .unwrap_or_else(|error| panic!("Askama couldn't render template: {error:?}")),
+        )
+        .into_response()
+    }
+
+    pub async fn checkboxes_insert_item_default(
+        auth_session: AuthSession,
+        State(pool): State<Arc<SqlitePool>>,
+        Path(id): Path<u32>,
+    ) -> impl IntoResponse {
+        if auth_session.user.is_none() {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        tracing::info!("checkboxes_insert_item_default: id {id}");
+        let todo = get_todo_by_id(auth_session, State(pool.clone()), Path(id)).await;
+        tracing::info!("checkboxes_insert_item_default found id {id}: todo {todo:#?}");
+        let mut index = 0;
+        if let Ok(mut todo) = todo {
+            if let Some(checkboxes) = todo.checkboxes() {
+                index = (checkboxes.todo.len() as u32).saturating_sub(1);
+                todo.insert_empty_item(index);
+            }
             if let Some(checkboxes) = todo.checkboxes() {
                 let _ = sql::update_checkboxes_content(
                     State(pool.clone()),

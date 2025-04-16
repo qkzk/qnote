@@ -41,7 +41,12 @@ impl Checkboxes {
     }
 
     fn insert(&mut self, index: usize, item: String) {
-        self.todo.insert(index + 1, item);
+        let pos = if index >= self.todo.len() {
+            self.todo.len().saturating_sub(1)
+        } else {
+            index + 1
+        };
+        self.todo.insert(pos, item);
     }
 }
 
