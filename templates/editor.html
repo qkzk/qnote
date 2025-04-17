@@ -237,6 +237,16 @@
     }
 
     document.addEventListener("DOMContentLoaded", function () {
+      let checkboxTitle = document.getElementById("checkbox-title");
+      if (checkboxTitle != null) {
+        checkboxTitle.addEventListener("input", save);
+      }
+
+      let textTitle = document.getElementById("text-title");
+      if (textTitle != null) {
+        textTitle.addEventListener("input", save);
+      }
+
       let editables = document.getElementsByClassName("editable");
       if (!isText) {
         attach_enter_backspace_for_todo(editables)
