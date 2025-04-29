@@ -128,12 +128,10 @@ ul li.done-item,
 ul li.todo {
   align-items: center;
   border-radius: 5px;
-  /* display: block; */
   padding: 5px;
 }
 
 .todo {
-  background-color: var(--dark2);
   border-radius: 8px;
   cursor: pointer;
   margin: 10px 0;

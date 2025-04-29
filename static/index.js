@@ -51,3 +51,39 @@ for (let i = 0; i < toggle_archives.length; i++) {
         .catch(error => console.error("Error:", error));
   });
 }
+
+// Hash string into an integer
+function basicHash(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = str.charCodeAt(i) + ((hash << 5) - hash);
+    hash = hash & hash; // Convert to 32bit integer
+  }
+  return hash;
+}
+
+// Convert a number to dark pastel HSL 
+function darkPastel(number) {
+  const h = Math.abs(number) % 360;
+  const s = 30 + (Math.abs(number) % 20); // 30–50% pastel-like saturation
+  const l = 25 + (Math.abs(number) % 10); // 25–35% for a dark pastel
+
+  return `hsl(${h}, ${s}%, ${l}%)`;
+}
+
+function pastelColorFromString(str) {
+  const hash = basicHash(str);
+  return darkPastel(hash)
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const todos = document.querySelectorAll(".todo-link");
+  todos.forEach(todo => {
+    const titleEl = todo.querySelector(".todo-title");
+    if (titleEl) {
+      const title = titleEl.innerText.trim();
+      const color = pastelColorFromString(title);
+      todo.style.backgroundColor = color;
+    }
+  });
+});

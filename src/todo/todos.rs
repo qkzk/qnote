@@ -141,6 +141,7 @@ impl Todo {
             }
         }
     }
+
     pub fn move_to_todo(&mut self, index: usize) {
         match &mut self.content {
             Content::Text(_) => (),
