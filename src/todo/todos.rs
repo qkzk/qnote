@@ -1,3 +1,5 @@
+use std::{iter::Take, slice::Iter};
+
 use askama::Template;
 
 use axum_messages::Message;
@@ -47,6 +49,14 @@ impl Checkboxes {
             index + 1
         };
         self.todo.insert(pos, item);
+    }
+
+    fn done_limited(&self, max_item: usize) -> Take<Iter<String>> {
+        self.done.iter().take(max_item)
+    }
+
+    fn is_done_limited(&self, max_item: usize) -> bool {
+        self.done.len() > max_item
     }
 }
 

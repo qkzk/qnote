@@ -86,12 +86,17 @@
               {% endfor %}
             </ul>
             <ul class="dlist">
-              {% for item in checkboxes.done %}
+              {% for item in checkboxes.done_limited(5) %}
               <li class="done-text">
                 <input type="checkbox" class="move-to-todo" checked>
                 <span class="done-text">{{ item }}</span>
               </li>
               {% endfor %}
+              {% if checkboxes.is_done_limited(5) %}
+                  <p class="done-text" style="text-decoration: none;">
+                    ...
+                  </p>
+              {% endif %}
             </ul>
             </p>
             {% endmatch %}
