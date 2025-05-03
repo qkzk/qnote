@@ -54,7 +54,7 @@ for (let i = 0; i < toggle_archives.length; i++) {
 
 // Hash string into an integer
 function basicHash(str) {
-  let hash = 0;
+  let hash = 5;
   for (let i = 0; i < str.length; i++) {
     hash = str.charCodeAt(i) + ((hash << 5) - hash);
     hash = hash & hash; // Convert to 32bit integer
@@ -64,9 +64,9 @@ function basicHash(str) {
 
 // Convert a number to dark pastel HSL 
 function darkPastel(number) {
-  const h = Math.abs(number) % 360;
-  const s = 30 + (Math.abs(number) % 20); // 30–50% pastel-like saturation
-  const l = 25 + (Math.abs(number) % 10); // 25–35% for a dark pastel
+  const h = Math.abs(number) % 360; // random hue
+  const s = 15 // same saturation as default background
+  const l = 21 // same luminance as default background
 
   return `hsl(${h}, ${s}%, ${l}%)`;
 }
