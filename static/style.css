@@ -303,6 +303,7 @@ a:visited {
 .text-data {
   padding-left: 15px;
 }
+
 /* Ajouts au CSS existant pour la vue titres */
 
 /* Grille responsive pour les titres */
@@ -336,26 +337,19 @@ a:visited {
 .title-icon {
   display: flex;
   justify-content: center;
-  margin-bottom: 10px;
+  margin-right: 10px;
 }
 
 .title-card-title {
   color: var(--bluey);
-  font-size: 120%;
-  margin: 0 0 15px 0;
+  font-size: 100%;
+  margin: 0 0 10px 0;
   text-align: center;
   flex-grow: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 60px;
-}
-
-.title-card-actions {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin-top: auto;
+  min-height: 30px;
 }
 
 .button_small {
@@ -369,11 +363,11 @@ a:visited {
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 10px;
   }
-  
+
   .title-card {
     padding: 12px;
   }
-  
+
   .title-card-title {
     font-size: 110%;
     min-height: 50px;

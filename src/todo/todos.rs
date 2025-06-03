@@ -175,7 +175,7 @@ pub struct IndexTemplate {
 }
 
 #[derive(Template)]
-#[template(path = "index.html")]
+#[template(path = "titles.html")]
 pub struct TitleTemplate {
     pub messages: Vec<Message>,
     pub todos: Vec<Todo>,
