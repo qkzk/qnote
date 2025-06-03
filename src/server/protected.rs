@@ -33,6 +33,7 @@ pub fn router(shared_pool: Arc<Pool<Sqlite>>) -> Router<()> {
         .route("/move_to_todo/{id}/{index}", get(self::get::move_to_todo))
         .route("/api/get_todos", get(self::get::get_todos))
         .route("/api/get_todo_by_id/{id}", get(self::get::get_todo_by_id))
+        .route("/titles", get(self::get::titles))
 
         .route("/api/post_text", post(self::post::post_text))
         .route("/api/post_checkboxes", post(self::post::post_checkboxes))
@@ -50,7 +51,7 @@ pub fn router(shared_pool: Arc<Pool<Sqlite>>) -> Router<()> {
 mod get {
     use super::*;
     use crate::server::sql;
-    use crate::todo::{EditTemplate, IndexTemplate};
+    use crate::todo::{EditTemplate, IndexTemplate, TitleTemplate};
 
     pub async fn show_todos(
         auth_session: AuthSession,
@@ -365,6 +366,28 @@ mod get {
             return Err(StatusCode::NOT_FOUND);
         };
         Ok(Json(todo))
+    }
+
+    pub async fn titles(
+        auth_session: AuthSession,
+        messages: Messages,
+        State(pool): State<Arc<SqlitePool>>,
+    ) -> impl IntoResponse {
+        if auth_session.user.is_none() {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        let todos = sql::select_todos(State(pool), false).await;
+        let template = TitleTemplate {
+            messages: messages.into_iter().collect(),
+            todos,
+            is_archived: false,
+        };
+        Html(
+            template
+                .render()
+                .unwrap_or_else(|error| panic!("Askama coudln't render template: {error:?}")),
+        )
+        .into_response()
     }
 }
 

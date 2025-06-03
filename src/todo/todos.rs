@@ -175,6 +175,14 @@ pub struct IndexTemplate {
 }
 
 #[derive(Template)]
+#[template(path = "index.html")]
+pub struct TitleTemplate {
+    pub messages: Vec<Message>,
+    pub todos: Vec<Todo>,
+    pub is_archived: bool,
+}
+
+#[derive(Template)]
 #[template(path = "editor.html")]
 pub struct EditTemplate {
     pub messages: Vec<Message>,

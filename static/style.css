@@ -303,3 +303,85 @@ a:visited {
 .text-data {
   padding-left: 15px;
 }
+/* Ajouts au CSS existant pour la vue titres */
+
+/* Grille responsive pour les titres */
+#titles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 15px;
+  padding: 0;
+  margin-top: 10px;
+}
+
+/* Cartes de titre */
+.title-card {
+  background-color: var(--dark2);
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 15px;
+  transition: background-color 0.3s ease;
+}
+
+.title-card:hover {
+  background-color: var(--dark3);
+}
+
+.title-card-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.title-icon {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.title-card-title {
+  color: var(--bluey);
+  font-size: 120%;
+  margin: 0 0 15px 0;
+  text-align: center;
+  flex-grow: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+}
+
+.title-card-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.button_small {
+  width: 50px;
+  padding: 5px;
+}
+
+/* Responsive pour les petits écrans */
+@media (max-width: 768px) {
+  #titles-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px;
+  }
+  
+  .title-card {
+    padding: 12px;
+  }
+  
+  .title-card-title {
+    font-size: 110%;
+    min-height: 50px;
+  }
+}
+
+@media (max-width: 480px) {
+  #titles-grid {
+    grid-template-columns: 1fr;
+  }
+}
