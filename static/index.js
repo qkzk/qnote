@@ -10,6 +10,10 @@ for (let i = 0; i < todos.length; i++) {
 document.getElementById("search").addEventListener("input", function () {
   let query = this.value.trim().toLowerCase();
   let items = document.querySelectorAll("#todo-list li");
+  if (items.length === 0) {
+    items = document.querySelectorAll("#titles-grid div");
+    console.log("titles items:", items);
+  }
 
   items.forEach(item => {
     let text = item.textContent.toLowerCase();
