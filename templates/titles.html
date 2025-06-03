@@ -37,7 +37,7 @@
       </ul>
       <div id="titles-grid">
         {% for todo in todos %}
-        <div class="title-card {{ todo.id }} todo-link" id="card-{{ todo.id }}">
+        <div class="{{ todo.id }} title-card todo-link" id="li-{{ todo.id }}">
           <div class="title-card-content">
             <div class="title-card-title">
                 <span class="title-icon">
