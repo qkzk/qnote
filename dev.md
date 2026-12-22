@@ -6,3 +6,4 @@
 - [ ] IMP: (breaking change: sql) reorder notes
 - [ ] IMP: pressing Enter should insert an item below
 
+- [ ] IMP: send documents to a conversation with ourself
