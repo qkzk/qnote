@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use askama::Template;
 use axum::{
-    extract::{Path, State},
+    extract::{Multipart, Path, State},
     http::StatusCode,
     response::{Html, IntoResponse, Redirect},
     routing::{delete, get, patch, post},
@@ -17,7 +17,9 @@ use crate::{
 };
 
 #[rustfmt::skip]
-pub fn router(shared_pool: Arc<Pool<Sqlite>>) -> Router<()> {
+pub fn router(shared_pool: Arc<Pool<Sqlite>>, upload_dir: String) -> Router<()> {
+    let upload_dir_2 = upload_dir.clone();
+    let upload_dir_3 = upload_dir.clone();
     Router::new()
         .route("/", get(self::get::show_todos))
         .route("/archived", get(self::get::show_archived))
@@ -45,11 +47,24 @@ pub fn router(shared_pool: Arc<Pool<Sqlite>>) -> Router<()> {
         .route("/api/patch_todo_checkboxes/{id}", patch(self::patch::patch_todo_checkboxes),)
         .route("/api/patch_text_to_todo/{id}", patch(self::patch::patch_text_to_todo),)
 
+        .route("/api/messages", get(self::get::get_messages),)
+        .route("/api/messages/post_text", post(self::post::post_text_message,))
+        .route("/api/messages/post_file", post(|auth_session, pool, multipart|  self::post::post_file_message(auth_session, pool,multipart, upload_dir)),)
+        
+        .route("/api/messages/{id}/file", get(|auth_session, pool, id| self::get::get_file_by_id(auth_session, pool, id, upload_dir_2)),)
+        .route("/api/messages/delete/{id}", delete(|auth_session, pool, id| self::delete::delete_message_by_id(auth_session, pool, id, upload_dir_3)),)
+
         .with_state(shared_pool)
 }
 
 mod get {
+
+    use axum::body::Body;
+    use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
+    use axum::http::{HeaderValue, Response};
+
     use super::*;
+    use crate::conversation_messages::MessageTemplate;
     use crate::server::sql;
     use crate::todo::{EditTemplate, IndexTemplate, TitleTemplate};
 
@@ -61,11 +76,13 @@ mod get {
         if auth_session.user.is_none() {
             return StatusCode::FORBIDDEN.into_response();
         }
-        let todos = sql::select_todos(State(pool), false).await;
+        let todos = sql::select_todos(State(pool.clone()), false).await;
+        let conversation_messages = sql::get_messages(State(pool), 10, 0).await;
         let template = IndexTemplate {
             messages: messages.into_iter().collect(),
             todos,
             is_archived: false,
+            conversation_messages,
         };
         Html(
             template
@@ -88,6 +105,7 @@ mod get {
             messages: messages.into_iter().collect(),
             todos,
             is_archived: true,
+            conversation_messages: vec![],
         };
         Html(
             template
@@ -389,11 +407,103 @@ mod get {
         )
         .into_response()
     }
+
+    pub async fn get_messages(
+        auth_session: AuthSession,
+        messages: Messages,
+        State(pool): State<Arc<SqlitePool>>,
+    ) -> impl IntoResponse {
+        if auth_session.user.is_none() {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        let conversation_messages = sql::get_messages(State(pool), 20, 0).await;
+        let template = MessageTemplate {
+            messages: messages.into_iter().collect(),
+            conversation_messages,
+        };
+        Html(
+            template
+                .render()
+                .unwrap_or_else(|error| panic!("Askama coudln't render template: {error:?}")),
+        )
+        .into_response()
+    }
+
+    pub async fn get_file_by_id(
+        auth_session: AuthSession,
+        State(pool): State<Arc<SqlitePool>>,
+        Path(id): Path<u32>,
+        upload_dir: String,
+    ) -> impl IntoResponse {
+        if auth_session.user.is_none() {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        let Some(message) = sql::get_message_by_id(State(pool), id).await else {
+            return StatusCode::NOT_FOUND.into_response();
+        };
+        let (Some(stored_name), Some(filename)) = (&message.stored_name, &message.filename) else {
+            return StatusCode::NOT_FOUND.into_response();
+        };
+
+        let path = std::path::PathBuf::from(upload_dir).join(stored_name);
+        let exists = path.exists();
+        tracing::info!(
+            "requested file {stored_name:?} -> {filename:?}, fullname {path}, exists {exists}",
+            path = path.display(),
+        );
+
+        let data = match tokio::fs::read(&path).await {
+            Ok(data) => data,
+            Err(error) => {
+                tracing::error!("Cannot read file {}: {error}", path.display());
+
+                return if error.kind() == std::io::ErrorKind::NotFound {
+                    StatusCode::NOT_FOUND.into_response()
+                } else {
+                    StatusCode::INTERNAL_SERVER_ERROR.into_response()
+                };
+            }
+        };
+
+        // Build a safe ASCII filename for the HTTP header.
+        let safe_filename: String = filename
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | ' ') {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+
+        let disposition = format!("attachment; filename=\"{safe_filename}\"");
+
+        let content_type = message
+            .mime_type
+            .as_deref()
+            .and_then(|mime| HeaderValue::from_str(mime).ok())
+            .unwrap_or(HeaderValue::from_static("application/octet-stream"));
+
+        let mut response = Response::new(Body::from(data));
+
+        *response.status_mut() = StatusCode::OK;
+        response.headers_mut().insert(CONTENT_TYPE, content_type);
+        response.headers_mut().insert(
+            CONTENT_DISPOSITION,
+            HeaderValue::from_str(&disposition).unwrap_or(HeaderValue::from_static("attachment")),
+        );
+
+        response
+    }
 }
 
 mod post {
     use super::*;
-    use crate::server::sql;
+    use crate::{
+        conversation_messages::{ConversationMessage, MessageKind},
+        server::{sql, CreateTextMessage},
+    };
 
     pub async fn post_text(
         auth_session: AuthSession,
@@ -428,6 +538,174 @@ mod post {
             Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
         }
     }
+
+    pub async fn post_text_message(
+        auth_session: AuthSession,
+        State(pool): State<Arc<SqlitePool>>,
+        Json(payload): Json<CreateTextMessage>,
+    ) -> Result<StatusCode, StatusCode> {
+        if auth_session.user.is_none() {
+            return Err(StatusCode::FORBIDDEN);
+        }
+        tracing::info!("post_text_message: payload {payload:?}");
+
+        let content = payload.content;
+        if content.is_empty() {
+            return Ok(StatusCode::NO_CONTENT);
+        }
+        let kind = if content.to_lowercase().starts_with("http") {
+            MessageKind::Link
+        } else {
+            MessageKind::Text
+        };
+        tracing::info!("Message {kind:?}, {content}");
+        let created_at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let message = ConversationMessage {
+            id: 0,
+            created_at,
+            kind,
+            content: Some(content),
+            filename: None,
+            stored_name: None,
+            mime_type: None,
+            size: None,
+        };
+        let result = match sql::create_message(State(pool), &message).await {
+            Ok(rowid) => {
+                tracing::info!("Message created with id {rowid}");
+                Ok(StatusCode::CREATED)
+            }
+            Err(error) => {
+                tracing::error!("Failed to create message: {error}");
+                Err(StatusCode::INTERNAL_SERVER_ERROR)
+            }
+        };
+        match result {
+            Ok(_) => Ok(StatusCode::CREATED),
+            Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+        }
+    }
+
+    pub async fn post_file_message(
+        auth_session: AuthSession,
+        State(pool): State<Arc<SqlitePool>>,
+        mut multipart: Multipart,
+        upload_dir: String,
+    ) -> Result<StatusCode, StatusCode> {
+        if auth_session.user.is_none() {
+            return Err(StatusCode::FORBIDDEN);
+        }
+        tracing::info!("multipart {multipart:#?}");
+
+        let created_at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+
+        let mut message = None;
+
+        while let Some(field) = multipart.next_field().await.map_err(|error| {
+            tracing::error!("Multipart error: {error}");
+            StatusCode::BAD_REQUEST
+        })? {
+            let name = field.name().unwrap_or("").to_string();
+            let filename = field.file_name().map(str::to_string);
+            let mime_type = field.content_type().map(str::to_string);
+
+            let data = field.bytes().await.map_err(|error| {
+                tracing::error!("Cannot read field: {error}");
+                StatusCode::BAD_REQUEST
+            })?;
+
+            let new_message = match name.as_str() {
+                "content" => {
+                    let content =
+                        String::from_utf8(data.to_vec()).map_err(|_| StatusCode::BAD_REQUEST)?;
+                    let kind = if content.to_lowercase().starts_with("http") {
+                        MessageKind::Link
+                    } else {
+                        MessageKind::Text
+                    };
+                    tracing::info!("Message {kind:?}, {content}");
+                    ConversationMessage {
+                        id: 0,
+                        created_at,
+                        kind,
+                        content: Some(content),
+                        filename: None,
+                        stored_name: None,
+                        mime_type: None,
+                        size: None,
+                    }
+                }
+
+                "file" => {
+                    let filename = filename.ok_or(StatusCode::BAD_REQUEST)?;
+                    let stored_name = uuid::Uuid::new_v4().to_string();
+
+                    ConversationMessage {
+                        id: 0,
+                        created_at,
+                        kind: MessageKind::File,
+                        content: None,
+                        filename: Some(filename),
+                        stored_name: Some(stored_name),
+                        mime_type,
+                        size: Some(data.len() as i64),
+                    }
+                }
+
+                _ => continue,
+            };
+
+            // Keep the file bytes for the next step.
+            message = Some((new_message, data));
+        }
+
+        let (message, data) = message.ok_or(StatusCode::BAD_REQUEST)?;
+
+        match sql::create_message(State(pool), &message).await {
+            Ok(rowid) => {
+                tracing::info!("Message created with id {rowid}");
+                if let Some(stored_name) = &message.stored_name {
+                    let path = std::path::PathBuf::from(upload_dir).join(stored_name);
+                    tracing::info!("Writing file in {path:?}");
+
+                    tokio::fs::write(&path, data).await.map_err(|error| {
+                        tracing::error!("Failed to write uploaded file: {error}");
+                        StatusCode::INTERNAL_SERVER_ERROR
+                    })?;
+                }
+                Ok(StatusCode::CREATED)
+            }
+            Err(error) => {
+                tracing::error!("Failed to create message: {error}");
+                Err(StatusCode::INTERNAL_SERVER_ERROR)
+            }
+        }
+    }
+
+    // let message = ConversationMessage {
+    //     id: 0,
+    //     created_at,
+    //     kind: MessageKind::Text,
+    //     content: Some(payload.content),
+    //     filename: None,
+    //     mime_type: None,
+    //     size: None,
+    // };
+    // // tracing::info!("sql create_message with {message:#?}");
+    // match sql::create_message(State(pool), message).await {
+    //     Ok(rowid) => {
+    //         tracing::info!("Message created with id {rowid}");
+    //         // 201
+    //         Ok(StatusCode::CREATED)
+    //     }
+    //     Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500
+    // }
 }
 
 mod delete {
@@ -446,6 +724,43 @@ mod delete {
 
         let result = sql::delete_by_id(State(pool), id).await;
         tracing::info!("delete_todo: {result:?}");
+
+        match result {
+            Ok(delete_result) if delete_result.rows_affected() > 0 => Ok(StatusCode::NO_CONTENT), // 204 No Content
+            Ok(_) => Err(StatusCode::NOT_FOUND), // 404 Not Found if no rows affected
+            Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500 Internal Server Error
+        }
+    }
+
+    pub async fn delete_message_by_id(
+        auth_session: AuthSession,
+        State(pool): State<Arc<SqlitePool>>,
+        Path(id): Path<i64>,
+        upload_dir: String,
+    ) -> Result<StatusCode, StatusCode> {
+        if auth_session.user.is_none() {
+            return Err(StatusCode::FORBIDDEN);
+        }
+
+        let Some(message) = sql::get_message_by_id(State(pool.clone()), id as u32).await else {
+            tracing::info!("Couldn't delete message {id}");
+            return Err(StatusCode::INTERNAL_SERVER_ERROR);
+        };
+        if message.is_file() {
+            if let Some(filename) = message.stored_name {
+                let path = std::path::PathBuf::from(upload_dir).join(filename);
+                if tokio::fs::remove_file(&path).await.is_err() {
+                    tracing::info!(
+                        "Couldn't delete associated file {path} for message {id}",
+                        path = path.display()
+                    );
+                }
+            } else {
+                tracing::info!("Message {id} is file but has no stored_name");
+            }
+        }
+        let result = sql::delete_message_by_id(State(pool), id).await;
+        tracing::info!("delete_message_by_id: {result:?}");
 
         match result {
             Ok(delete_result) if delete_result.rows_affected() > 0 => Ok(StatusCode::NO_CONTENT), // 204 No Content

@@ -7,6 +7,8 @@ use pulldown_cmark::{html, Options, Parser};
 use serde::{Deserialize, Serialize};
 use sqlx::{prelude::FromRow, sqlite::SqliteRow, Decode, Encode, Row};
 
+use crate::conversation_messages::{ConversationMessage, MessageKind};
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Content {
     Text(String),
@@ -51,7 +53,7 @@ impl Checkboxes {
         self.todo.insert(pos, item);
     }
 
-    fn done_limited(&self, max_item: usize) -> Take<Iter<String>> {
+    fn done_limited(&self, max_item: usize) -> Take<Iter<'_, String>> {
         self.done.iter().take(max_item)
     }
 
@@ -172,6 +174,7 @@ pub struct IndexTemplate {
     pub messages: Vec<Message>,
     pub todos: Vec<Todo>,
     pub is_archived: bool,
+    pub conversation_messages: Vec<ConversationMessage>,
 }
 
 #[derive(Template)]

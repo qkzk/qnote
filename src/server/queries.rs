@@ -60,3 +60,28 @@ pub const QUERY_PATCH_CHECKBOXES_CONTENT: &str = "
         kind = 'Checkboxes'
     WHERE id=?
     ";
+
+pub const QUERY_DELETE_MESSAGE: &str = "
+    DELETE FROM messages
+    WHERE id=?
+    ";
+
+pub const QUERY_FETCH_MESSAGES: &str = "
+    SELECT id, created_at, kind, content, filename, stored_name, mime_type, size
+    FROM messages 
+    ORDER BY id DESC
+    LIMIT ?
+    OFFSET ?
+    ";
+
+pub const QUERY_NEW_MESSAGE: &str = "
+    INSERT INTO messages 
+    (created_at, kind, content, filename, stored_name, mime_type, size)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    ";
+
+pub const QUERY_FETCH_MESSAGE_BY_ID: &str = "
+    SELECT * 
+    FROM messages
+    WHERE id = ?;
+";

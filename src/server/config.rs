@@ -78,6 +78,7 @@ qnote -c, --config <path>   use <path> as config file. Defaults to $HOME/.config
 #[derive(Debug, Deserialize)]
 pub struct Config {
     pub database_url: String,
+    pub upload_url: String,
     pub port: u16,
     pub key_path: String,
     pub cert_path: String,

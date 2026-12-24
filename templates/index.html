@@ -24,6 +24,11 @@
     <span>
       <input type="text" id="search" placeholder="Search...">
     </span>
+    <span>
+      <a href="/logout">
+        Logout
+      </a>
+    </span>
   </header>
 
   <main>
@@ -36,6 +41,56 @@
         {% endfor %}
       </ul>
       <ul id="todo-list" class="dlist">
+
+        <li class="todo" id="message_list">
+          <div class="todo space_between">
+            <h2 class="todo-title" id="message_title">
+              <a href="/api/messages">
+                Messages
+              </a>
+            </h2>
+
+            <div class="todo-content text-data">
+              {% for message in conversation_messages.iter().rev().take(10) %}
+                <div>
+                  <span>
+                    {{ message.datetime() }}
+                  </span>
+                  <span class="dt_text_spacer">
+                  </span> 
+                  <span>
+                    {% match message.kind %}
+                    {% when MessageKind::Text %}
+                        {% match message.content %}
+                        {% when Some(text) %}
+                          {{ text }}
+                        {% when None %}
+                          ???
+                        {% endmatch %}
+                    {% when MessageKind::Link %}
+                        {% match message.content %}
+                        {% when Some(text) %}
+                          <a href="{{ text }}">
+                            {{text}}
+                          </a>
+                        {% when None %}
+                          ???
+                        {% endmatch %}
+                    {% when MessageKind::File %}
+                        {% match message.filename %}
+                        {% when Some(filename) %}
+                          <a href="/api/messages/{{ message.id }}/file">
+                            {{ filename }}
+                          </a>
+                        {% else %}
+                          Fichier introuvable
+                        {% endmatch %}
+                    {% endmatch %}
+                  </span>
+              {% endfor %}
+            </div>
+          </div>
+
         {% for todo in todos %}
         <li class="{{ todo.id }} todo-link todo" id="li-{{ todo.id }}">
           <div class="todo space_between">
@@ -143,6 +198,9 @@
     </a>
   </footer>
   <script src="/static/index.js"></script>
+  <script>
+    document.querySelector("#message_title").addEventListener("click", (e) => window.open("/api/messages"));
+  </script>
 </body>
 
 </html>

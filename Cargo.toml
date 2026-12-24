@@ -20,7 +20,7 @@ dirs = "6.0.0"
 [dependencies]
 askama = "0.12"
 async-trait = "0.1.57"
-axum = "0.8"
+axum = { version = "0.8", features = ["multipart"] }
 axum-login = "0.17"
 axum-messages = "0.8.0"
 axum-server = { version = "0.7.1", features = ["tls-rustls"] }
@@ -31,7 +31,7 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sqlx = { version = "0.8", features = ["sqlite", "time"] }
 thiserror = "2.0.0"
-time = "0.3.30"
+time = { version = "0.3.55", features = ["formatting"] }
 tokio = { version = "1", features = ["full"] }
 toml = "0.8.20"
 tower-http = { version = "0.6", features = ["fs"] }
@@ -41,3 +41,4 @@ tower-sessions = { version = "0.14.0", default-features = false, features = [
 tower-sessions-sqlx-store = { version = "0.15.0", features = ["sqlite"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1.30", features = ["v4"] }

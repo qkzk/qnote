@@ -81,7 +81,7 @@ function pastelColorFromString(str) {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  const todos = document.querySelectorAll(".todo-link");
+  const todos = document.querySelectorAll(".todo");
   todos.forEach(todo => {
     const titleEl = todo.querySelector(".todo-title");
     if (titleEl) {

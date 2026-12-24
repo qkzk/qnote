@@ -80,17 +80,23 @@ impl AuthnBackend for Backend {
         &self,
         creds: Self::Credentials,
     ) -> Result<Option<Self::User>, Self::Error> {
+        tracing::info!("Authenticating user: {}", creds.username);
+
         let user: Option<Self::User> = sqlx::query_as("select * from users where username = ? ")
             .bind(creds.username)
             .fetch_optional(&*self.db)
             .await?;
 
+        tracing::info!("User found: {}", user.is_some());
+
         // Verifying the password is blocking and potentially slow, so we'll do so via
         // `spawn_blocking`.
-        task::spawn_blocking(|| {
-            // We're using password-based authentication--this works by comparing our form
-            // input with an argon2 password hash.
-            Ok(user.filter(|user| verify_password(creds.password, &user.password).is_ok()))
+        task::spawn_blocking(move || {
+            Ok(user.filter(|user| {
+                let valid = verify_password(&creds.password, &user.password).is_ok();
+                tracing::info!("Password valid: {valid}");
+                valid
+            }))
         })
         .await?
     }

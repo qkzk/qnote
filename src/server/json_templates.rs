@@ -14,3 +14,9 @@ pub struct CreateCheckboxesTodo {
     pub done: Vec<String>,
     pub todo: Vec<String>,
 }
+
+// Define the request payload structure
+#[derive(Deserialize, Debug)]
+pub struct CreateTextMessage {
+    pub content: String,
+}

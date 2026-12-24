@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>qnote</title>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+  <header>
+    <span class="h1">
+      Messages
+    </span>
+    <a href="/" class="back-button">
+      <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="36px" fill="#b4befe">
+        <path d="m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z" />
+      </svg>
+    </a>
+  </header>
+
+  <main>
+    <section>
+      <ul class="messages dlist">
+        {% for message in messages %}
+        <li class="message">
+          <span><strong>{{ message }}</strong></span>
+        </li>
+        {% endfor %}
+      </ul>
+      <div id="titles-grid">
+        {% for message in conversation_messages.iter().rev() %}
+          <div>
+            <span>
+              <button id="delete_button_{{ message.id }}" onclick="deleteMessage({{ message.id }})" class="delete-item">
+                x
+              </button>  
+            </span>
+            <span>
+              {{ message.datetime() }}
+            </span>
+            <span class="dt_text_spacer">
+            </span> 
+            <span>
+              {% match message.kind %}
+              {% when MessageKind::Text %}
+                  {% match message.content %}
+                  {% when Some(text) %}
+                    {{ text }}
+                  {% when None %}
+                    ???
+                  {% endmatch %}
+              {% when MessageKind::Link %}
+                  {% match message.content %}
+                  {% when Some(text) %}
+                    <a href="{{ text }}">
+                      {{text}}
+                    </a>
+                  {% when None %}
+                    ???
+                  {% endmatch %}
+              {% when MessageKind::File %}
+                  {% match message.filename %}
+                  {% when Some(filename) %}
+                    <a href="/api/messages/{{ message.id }}/file">
+                      {{ filename }}
+                    </a>
+                  {% else %}
+                    Fichier introuvable
+                  {% endmatch %}
+              {% endmatch %}
+            </span>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <form class="form-example" id="formdata">
+      <input type="text" name="content" id="content" class="todo-text" required placeholder="Type something here" />
+    </form>
+    <div id="send_button">
+      <button id="send">
+        send 
+      </button>
+    </div>
+    <label id="drop-zone">
+      Drop files here, or click to upload.
+      <input type="file" id="file-input"/>
+    </label>
+  </footer>
+  <script src="/static/message.js"></script>
+
+</body>
+
+</html>

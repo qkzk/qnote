@@ -7,9 +7,11 @@ use axum::{
 use sqlx::{query, query_as, sqlite::SqliteQueryResult, SqlitePool};
 
 use crate::{
+    conversation_messages::ConversationMessage,
     server::{
-        CreateTextTodo, QUERY_DELETE, QUERY_FETCH_ARCHIVED, QUERY_FETCH_TODOS,
-        QUERY_FETCH_TODO_BY_ID, QUERY_INSERT_CHECKBOXES, QUERY_INSERT_TEXT, QUERY_PATCH_CHECKBOXES,
+        CreateTextTodo, QUERY_DELETE, QUERY_DELETE_MESSAGE, QUERY_FETCH_ARCHIVED,
+        QUERY_FETCH_MESSAGES, QUERY_FETCH_MESSAGE_BY_ID, QUERY_FETCH_TODOS, QUERY_FETCH_TODO_BY_ID,
+        QUERY_INSERT_CHECKBOXES, QUERY_INSERT_TEXT, QUERY_NEW_MESSAGE, QUERY_PATCH_CHECKBOXES,
         QUERY_PATCH_CHECKBOXES_CONTENT, QUERY_PATCH_TEXT, QUERY_TOGGLE_ARCHIVE,
     },
     todo::{self, Checkboxes},
@@ -124,5 +126,61 @@ pub async fn delete_by_id(
     id: u32,
 ) -> Result<SqliteQueryResult, sqlx::Error> {
     let query = query(QUERY_DELETE).bind(id);
+    query.execute(&*pool).await
+}
+
+pub async fn get_messages(
+    State(pool): State<Arc<SqlitePool>>,
+    limit: u32,
+    before: u32,
+) -> Vec<ConversationMessage> {
+    // let query = query(QUERY_FETCH_MESSAGES).bind(limit).bind(before);
+    query_as::<_, ConversationMessage>(QUERY_FETCH_MESSAGES)
+        .bind(limit)
+        .bind(before)
+        .fetch_all(&*pool)
+        .await
+        .unwrap_or_else(|error| panic!("sqlx coudln't execute query : {error:?}"))
+}
+
+pub async fn get_message_by_id(
+    State(pool): State<Arc<SqlitePool>>,
+    id: u32,
+) -> Option<ConversationMessage> {
+    match query_as::<_, ConversationMessage>(QUERY_FETCH_MESSAGE_BY_ID)
+        .bind(id)
+        .fetch_one(&*pool)
+        .await
+    {
+        Ok(message) => Some(message),
+        Err(e) => {
+            tracing::info!("Coudln't get message id: {id} - {e:#?}");
+            None
+        }
+    }
+}
+
+pub async fn create_message(
+    State(pool): State<Arc<SqlitePool>>,
+    message: &ConversationMessage,
+) -> Result<i64, sqlx::Error> {
+    let query = query(QUERY_NEW_MESSAGE)
+        .bind(message.created_at as i64)
+        .bind(message.kind.to_str())
+        .bind(&message.content)
+        .bind(&message.filename)
+        .bind(&message.stored_name)
+        .bind(&message.mime_type)
+        .bind(message.size);
+    let result = query.execute(&*pool).await?;
+
+    Ok(result.last_insert_rowid())
+}
+
+pub async fn delete_message_by_id(
+    State(pool): State<Arc<SqlitePool>>,
+    id: i64,
+) -> Result<SqliteQueryResult, sqlx::Error> {
+    let query = query(QUERY_DELETE_MESSAGE).bind(id);
     query.execute(&*pool).await
 }

@@ -1,6 +1,6 @@
 use std::fs::{self};
 
-use dirs::config_dir;
+use dirs::{config_dir, data_dir};
 
 const DEFAULT_CONFIG: &str = r#"
 # qnote config file
@@ -32,10 +32,22 @@ fn main() {
             fs::write(&config_file, DEFAULT_CONFIG).expect("Failed to create default config.toml");
             println!("Created default config at {:?}", config_file);
         }
-        let database_file = config_path.join("todos.db");
+    }
+
+    if let Some(mut data_path) = data_dir() {
+        data_path.push("qnote");
+
+        let database_file = data_path.join("todos.db");
         if !database_file.exists() {
             fs::File::create(&database_file).expect("Failed to create database file.");
             println!("Created database at {:?}", database_file);
+        }
+
+        let upload_folder = data_path.join("upload/");
+
+        if !upload_folder.exists() {
+            fs::create_dir_all(&upload_folder).expect("Failed to create upload folder");
+            println!("Created upload folder at {:?}", upload_folder);
         }
     }
 }
