@@ -1,6 +1,17 @@
 const form = document.querySelector("#formdata");
 
-async function sendData() {
+const send = document.querySelector("#send");
+const input_box = document.querySelector("#content");
+send.addEventListener("click", sendAndClear);
+form.addEventListener("submit", sendAndClear);
+
+function sendAndClear(event) {
+  event.preventDefault();
+  sendMessage
+ ();
+}
+
+async function sendMessage() {
   const formData = new FormData(form);
 
   const data = {
@@ -25,18 +36,8 @@ async function sendData() {
   window.location.reload();
 }
 
-const send = document.querySelector("#send");
-const input_box = document.querySelector("#content");
-send.addEventListener("click", sendAndClear);
-form.addEventListener("submit", sendAndClear);
-
-function sendAndClear(event) {
-  event.preventDefault();
-  sendData();
-}
 
 const dropZone = document.getElementById("drop-zone");
-
 dropZone.addEventListener("drop", dropHandler);
 
 window.addEventListener("drop", (e) => {

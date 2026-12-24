@@ -18,10 +18,11 @@ use crate::{
 
 #[rustfmt::skip]
 pub fn router(shared_pool: Arc<Pool<Sqlite>>, upload_dir: String) -> Router<()> {
-    let upload_dir_2 = upload_dir.clone();
-    let upload_dir_3 = upload_dir.clone();
+    let upload_dir = Arc::new(upload_dir);
+    let upload_dir2 = upload_dir.clone();
+    let upload_dir3 = upload_dir.clone();
     Router::new()
-        .route("/", get(self::get::show_todos))
+        .route("/", get(self::get::index))
         .route("/archived", get(self::get::show_archived))
         .route("/edit/{id}", get(self::get::edit))
         .route("/new_text", get(self::get::new_text))
@@ -47,12 +48,12 @@ pub fn router(shared_pool: Arc<Pool<Sqlite>>, upload_dir: String) -> Router<()> 
         .route("/api/patch_todo_checkboxes/{id}", patch(self::patch::patch_todo_checkboxes),)
         .route("/api/patch_text_to_todo/{id}", patch(self::patch::patch_text_to_todo),)
 
-        .route("/api/messages", get(self::get::get_messages),)
+        .route("/messages", get(self::get::get_messages),)
+        .route("/api/messages/get_messages", get(self::get::get_messages_api),)
         .route("/api/messages/post_text", post(self::post::post_text_message,))
         .route("/api/messages/post_file", post(|auth_session, pool, multipart|  self::post::post_file_message(auth_session, pool,multipart, upload_dir)),)
-        
-        .route("/api/messages/{id}/file", get(|auth_session, pool, id| self::get::get_file_by_id(auth_session, pool, id, upload_dir_2)),)
-        .route("/api/messages/delete/{id}", delete(|auth_session, pool, id| self::delete::delete_message_by_id(auth_session, pool, id, upload_dir_3)),)
+        .route("/api/messages/{id}/file", get(|auth_session, pool, id| self::get::get_file_by_id(auth_session, pool, id, upload_dir2)),)
+        .route("/api/messages/delete/{id}", delete(|auth_session, pool, id| self::delete::delete_message_by_id(auth_session, pool, id, upload_dir3)),)
 
         .with_state(shared_pool)
 }
@@ -68,7 +69,7 @@ mod get {
     use crate::server::sql;
     use crate::todo::{EditTemplate, IndexTemplate, TitleTemplate};
 
-    pub async fn show_todos(
+    pub async fn index(
         auth_session: AuthSession,
         messages: Messages,
         State(pool): State<Arc<SqlitePool>>,
@@ -77,7 +78,7 @@ mod get {
             return StatusCode::FORBIDDEN.into_response();
         }
         let todos = sql::select_todos(State(pool.clone()), false).await;
-        let conversation_messages = sql::get_messages(State(pool), 10, 0).await;
+        let conversation_messages = sql::select_messages(State(pool), 10, 0).await;
         let template = IndexTemplate {
             messages: messages.into_iter().collect(),
             todos,
@@ -416,7 +417,7 @@ mod get {
         if auth_session.user.is_none() {
             return StatusCode::FORBIDDEN.into_response();
         }
-        let conversation_messages = sql::get_messages(State(pool), 20, 0).await;
+        let conversation_messages = sql::select_messages(State(pool), 20, 0).await;
         let template = MessageTemplate {
             messages: messages.into_iter().collect(),
             conversation_messages,
@@ -429,11 +430,21 @@ mod get {
         .into_response()
     }
 
+    pub async fn get_messages_api(
+        auth_session: AuthSession,
+        State(pool): State<Arc<SqlitePool>>,
+    ) -> impl IntoResponse {
+        if auth_session.user.is_none() {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        Json(sql::select_messages(State(pool), 100, 0).await).into_response()
+    }
+
     pub async fn get_file_by_id(
         auth_session: AuthSession,
         State(pool): State<Arc<SqlitePool>>,
         Path(id): Path<u32>,
-        upload_dir: String,
+        upload_dir: Arc<String>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
             return StatusCode::FORBIDDEN.into_response();
@@ -445,7 +456,7 @@ mod get {
             return StatusCode::NOT_FOUND.into_response();
         };
 
-        let path = std::path::PathBuf::from(upload_dir).join(stored_name);
+        let path = std::path::PathBuf::from(upload_dir.as_ref()).join(stored_name);
         let exists = path.exists();
         tracing::info!(
             "requested file {stored_name:?} -> {filename:?}, fullname {path}, exists {exists}",
@@ -593,7 +604,7 @@ mod post {
         auth_session: AuthSession,
         State(pool): State<Arc<SqlitePool>>,
         mut multipart: Multipart,
-        upload_dir: String,
+        upload_dir: Arc<String>,
     ) -> Result<StatusCode, StatusCode> {
         if auth_session.user.is_none() {
             return Err(StatusCode::FORBIDDEN);
@@ -671,7 +682,7 @@ mod post {
             Ok(rowid) => {
                 tracing::info!("Message created with id {rowid}");
                 if let Some(stored_name) = &message.stored_name {
-                    let path = std::path::PathBuf::from(upload_dir).join(stored_name);
+                    let path = std::path::PathBuf::from(upload_dir.as_ref()).join(stored_name);
                     tracing::info!("Writing file in {path:?}");
 
                     tokio::fs::write(&path, data).await.map_err(|error| {
@@ -687,25 +698,6 @@ mod post {
             }
         }
     }
-
-    // let message = ConversationMessage {
-    //     id: 0,
-    //     created_at,
-    //     kind: MessageKind::Text,
-    //     content: Some(payload.content),
-    //     filename: None,
-    //     mime_type: None,
-    //     size: None,
-    // };
-    // // tracing::info!("sql create_message with {message:#?}");
-    // match sql::create_message(State(pool), message).await {
-    //     Ok(rowid) => {
-    //         tracing::info!("Message created with id {rowid}");
-    //         // 201
-    //         Ok(StatusCode::CREATED)
-    //     }
-    //     Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR), // 500
-    // }
 }
 
 mod delete {
@@ -736,7 +728,7 @@ mod delete {
         auth_session: AuthSession,
         State(pool): State<Arc<SqlitePool>>,
         Path(id): Path<i64>,
-        upload_dir: String,
+        upload_dir: Arc<String>,
     ) -> Result<StatusCode, StatusCode> {
         if auth_session.user.is_none() {
             return Err(StatusCode::FORBIDDEN);
@@ -748,7 +740,7 @@ mod delete {
         };
         if message.is_file() {
             if let Some(filename) = message.stored_name {
-                let path = std::path::PathBuf::from(upload_dir).join(filename);
+                let path = std::path::PathBuf::from(upload_dir.as_str()).join(filename);
                 if tokio::fs::remove_file(&path).await.is_err() {
                     tracing::info!(
                         "Couldn't delete associated file {path} for message {id}",

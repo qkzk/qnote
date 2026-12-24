@@ -95,7 +95,6 @@ pub mod server_builder {
         pool
     }
 
-    /// Migrate tables if necessary
     async fn migrate_database(pool: &SqlitePool, database_url: &str) {
         sqlx::migrate!("./migrations")
             .run(pool)

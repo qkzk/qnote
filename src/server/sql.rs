@@ -129,7 +129,7 @@ pub async fn delete_by_id(
     query.execute(&*pool).await
 }
 
-pub async fn get_messages(
+pub async fn select_messages(
     State(pool): State<Arc<SqlitePool>>,
     limit: u32,
     before: u32,
