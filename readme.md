@@ -3,6 +3,10 @@
 - simple, lightweight, fast note taking application built with rust.
 - single user only atm, all notes are stored in a sqlite database. By default it's in `$HOME/.config/qnote/todos.db`
 
+## Messages
+
+You can send simple text messages or files to the server. Files should be small. Links are displayed and can be clicked. Uploaded files are saved with a safe name in `$HOME/.local/share/qnote/upload/`.
+
 ## Notes 
 
 Every note has a title, a content and some labels. Content is either a text or checkboxes.
@@ -30,7 +34,7 @@ Your notes are sorted and showed to you in basic cards.
 
 Notes are saved to a simple SQLite database
 
-## Fronted
+## Web server
 
 - Backend is a Web API
 - Web client 
@@ -63,7 +67,8 @@ Requirements :
 
 # Where should the database be stored ? 
 # Replace `user` by your username or change it completely.
-database_url = "/home/user/.config/qnote/todos.db"
+database_url = "/home/user/.local/share/qnote/todos.db"
+upload_url = "/home/user/.local/share/qnote/upload/"
 # What port does it use ?
 port = 4000
 # Where is your certificate private key ?
@@ -73,3 +78,8 @@ key_path = "/etc/letsencrypt/live/example.com/privkey.pem"
 # Replace `example.com` by your domain name
 cert_path = "/etc/letsencrypt/live/example.com/fullchain.pem"
 ```
+
+## AI disclaimer
+
+This application was partially written by me and by chatGPT.
+I asked guidance for axum & sqlx related stuff and wrote most of the rest myself.
