@@ -7,6 +7,8 @@
 
 You can send simple text messages or files to the server. Files should be small. Links are displayed and can be clicked. Uploaded files are saved with a safe name in `$HOME/.local/share/qnote/upload/`.
 
+Messages and associated files are deleted after 30 days.
+
 ## Notes 
 
 Every note has a title, a content and some labels. Content is either a text or checkboxes.

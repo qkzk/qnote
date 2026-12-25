@@ -85,3 +85,9 @@ pub const QUERY_FETCH_MESSAGE_BY_ID: &str = "
     FROM messages
     WHERE id = ?;
 ";
+
+pub const QUERY_FETCH_MESSAGE_OLDER_THAN: &str = "
+    SELECT *
+    FROM messages
+    WHERE created_at < ?;
+";

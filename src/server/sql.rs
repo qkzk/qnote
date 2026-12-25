@@ -4,15 +4,16 @@ use axum::{
     extract::{Path, State},
     Json,
 };
-use sqlx::{query, query_as, sqlite::SqliteQueryResult, SqlitePool};
+use sqlx::{query, query_as, sqlite::SqliteQueryResult, Result, SqlitePool};
 
 use crate::{
     conversation_messages::ConversationMessage,
     server::{
         CreateTextTodo, QUERY_DELETE, QUERY_DELETE_MESSAGE, QUERY_FETCH_ARCHIVED,
-        QUERY_FETCH_MESSAGES, QUERY_FETCH_MESSAGE_BY_ID, QUERY_FETCH_TODOS, QUERY_FETCH_TODO_BY_ID,
-        QUERY_INSERT_CHECKBOXES, QUERY_INSERT_TEXT, QUERY_NEW_MESSAGE, QUERY_PATCH_CHECKBOXES,
-        QUERY_PATCH_CHECKBOXES_CONTENT, QUERY_PATCH_TEXT, QUERY_TOGGLE_ARCHIVE,
+        QUERY_FETCH_MESSAGES, QUERY_FETCH_MESSAGE_BY_ID, QUERY_FETCH_MESSAGE_OLDER_THAN,
+        QUERY_FETCH_TODOS, QUERY_FETCH_TODO_BY_ID, QUERY_INSERT_CHECKBOXES, QUERY_INSERT_TEXT,
+        QUERY_NEW_MESSAGE, QUERY_PATCH_CHECKBOXES, QUERY_PATCH_CHECKBOXES_CONTENT,
+        QUERY_PATCH_TEXT, QUERY_TOGGLE_ARCHIVE,
     },
     todo::{self, Checkboxes},
 };
@@ -158,6 +159,16 @@ pub async fn get_message_by_id(
             None
         }
     }
+}
+
+pub async fn get_message_older_than(
+    State(pool): State<Arc<SqlitePool>>,
+    a_month_ago_ts: u64,
+) -> Result<Vec<ConversationMessage>> {
+    query_as::<_, ConversationMessage>(QUERY_FETCH_MESSAGE_OLDER_THAN)
+        .bind(a_month_ago_ts as i64)
+        .fetch_all(&*pool)
+        .await
 }
 
 pub async fn create_message(

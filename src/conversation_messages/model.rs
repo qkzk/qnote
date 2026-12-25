@@ -86,6 +86,37 @@ impl ConversationMessage {
     pub fn is_file(&self) -> bool {
         matches!(self.kind, MessageKind::File)
     }
+
+    /// Delete the file associated to this message, if any.
+    /// The `ConversationMessage` itself isn't deleted and should be dropped by the caller itself.
+    /// The message in sql database itself isn't deleted either and should be deleted by the caller itself.
+    ///
+    /// ## Watchout !
+    ///
+    /// **Don't call it unless you're actually deleting the message from database**
+    /// otherwise end user might want to download a non existing file.
+    pub async fn delete_file(&self, upload_dir: &str) {
+        if self.is_file() {
+            if let Some(filename) = &self.stored_name {
+                let path = std::path::PathBuf::from(upload_dir).join(filename);
+                if tokio::fs::remove_file(&path).await.is_err() {
+                    tracing::info!(
+                        "Couldn't delete associated file {path} for message {id}",
+                        path = path.display(),
+                        id = self.id
+                    );
+                } else {
+                    tracing::info!(
+                        "Deleted file {filename:?} for message {id}",
+                        filename = self.filename,
+                        id = self.id
+                    )
+                }
+            } else {
+                tracing::info!("Message {id} is file but has no stored_name", id = self.id);
+            }
+        }
+    }
 }
 
 #[derive(Template)]

@@ -24,6 +24,8 @@ use crate::server::{
     Arguments,
 };
 
+pub static UPLOAD_DIR: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
 pub mod server_builder {
     use super::*;
 
@@ -57,9 +59,12 @@ pub mod server_builder {
         let session_layer = setup_session_layer(session_store);
         let shared_pool = Arc::new(pool);
         let auth_layer = setup_auth_layer(shared_pool.clone(), session_layer);
-        let app = setup_app(shared_pool, auth_layer, &server_config.upload_url);
+        let app = setup_app(shared_pool, auth_layer);
         let tls_config = setup_tls_config(&server_config).await;
         let addr = SocketAddr::from(([0, 0, 0, 0], server_config.port));
+        UPLOAD_DIR
+            .set(server_config.upload_url)
+            .expect("UPLOAD_DIR shouldn't be set");
         Server {
             deletion_task,
             app,
@@ -147,9 +152,8 @@ pub mod server_builder {
     fn setup_app(
         shared_pool: Arc<SqlitePool>,
         auth_layer: AuthManagerLayer<Backend, SqliteStore, SignedCookie>,
-        upload_dir: &str,
     ) -> Router {
-        protected::router(shared_pool, upload_dir.to_string())
+        protected::router(shared_pool)
             .route_layer(login_required!(Backend, login_url = "/login"))
             .merge(auth::router())
             .layer(MessagesManagerLayer)

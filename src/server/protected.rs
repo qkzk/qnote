@@ -17,10 +17,7 @@ use crate::{
 };
 
 #[rustfmt::skip]
-pub fn router(shared_pool: Arc<Pool<Sqlite>>, upload_dir: String) -> Router<()> {
-    let upload_dir = Arc::new(upload_dir);
-    let upload_dir2 = upload_dir.clone();
-    let upload_dir3 = upload_dir.clone();
+pub fn router(shared_pool: Arc<Pool<Sqlite>>) -> Router<()> {
     Router::new()
         .route("/", get(self::get::index))
         .route("/archived", get(self::get::show_archived))
@@ -28,10 +25,10 @@ pub fn router(shared_pool: Arc<Pool<Sqlite>>, upload_dir: String) -> Router<()> 
         .route("/new_text", get(self::get::new_text))
         .route("/new_checkbox", get(self::get::new_checkbox))
         .route("/delete/{id}", get(self::get::delete_todo))
-        .route("/checkboxes_insert_item/{id}/{index}", get(self::get::checkboxes_insert_item),)
-        .route("/checkboxes_insert_item/{id}", get(self::get::checkboxes_insert_item_default),)
-        .route("/delete_todo_item/{id}/{index}", get(self::get::delete_todo_item),)
-        .route("/delete_done_item/{id}/{index}", get(self::get::delete_done_item),)
+        .route("/checkboxes_insert_item/{id}/{index}", get(self::get::checkboxes_insert_item))
+        .route("/checkboxes_insert_item/{id}", get(self::get::checkboxes_insert_item_default))
+        .route("/delete_todo_item/{id}/{index}", get(self::get::delete_todo_item))
+        .route("/delete_done_item/{id}/{index}", get(self::get::delete_done_item))
         .route("/move_to_done/{id}/{index}", get(self::get::move_to_done))
         .route("/move_to_todo/{id}/{index}", get(self::get::move_to_todo))
         .route("/api/get_todos", get(self::get::get_todos))
@@ -41,19 +38,19 @@ pub fn router(shared_pool: Arc<Pool<Sqlite>>, upload_dir: String) -> Router<()> 
         .route("/api/post_text", post(self::post::post_text))
         .route("/api/post_checkboxes", post(self::post::post_checkboxes))
 
-        .route("/api/delete_todo/{id}", delete(self::delete::delete_todo_by_id),)
+        .route("/api/delete_todo/{id}", delete(self::delete::delete_todo_by_id))
 
-        .route("/api/toggle_archived/{id}", patch(self::patch::patch_toggle_archived),)
-        .route("/api/patch_todo_text/{id}", patch(self::patch::patch_todo_text),)
-        .route("/api/patch_todo_checkboxes/{id}", patch(self::patch::patch_todo_checkboxes),)
-        .route("/api/patch_text_to_todo/{id}", patch(self::patch::patch_text_to_todo),)
+        .route("/api/toggle_archived/{id}", patch(self::patch::patch_toggle_archived))
+        .route("/api/patch_todo_text/{id}", patch(self::patch::patch_todo_text))
+        .route("/api/patch_todo_checkboxes/{id}", patch(self::patch::patch_todo_checkboxes))
+        .route("/api/patch_text_to_todo/{id}", patch(self::patch::patch_text_to_todo))
 
-        .route("/messages", get(self::get::get_messages),)
-        .route("/api/messages/get_messages", get(self::get::get_messages_api),)
-        .route("/api/messages/post_text", post(self::post::post_text_message,))
-        .route("/api/messages/post_file", post(|auth_session, pool, multipart|  self::post::post_file_message(auth_session, pool,multipart, upload_dir)),)
-        .route("/api/messages/{id}/file", get(|auth_session, pool, id| self::get::get_file_by_id(auth_session, pool, id, upload_dir2)),)
-        .route("/api/messages/delete/{id}", delete(|auth_session, pool, id| self::delete::delete_message_by_id(auth_session, pool, id, upload_dir3)),)
+        .route("/messages", get(self::get::get_messages))
+        .route("/api/messages/get_messages",  get(self::get::get_messages_api))
+        .route("/api/messages/post_text", post(self::post::post_text_message))
+        .route("/api/messages/post_file", post(self::post::post_file_message))
+        .route("/api/messages/{id}/file", get(self::get::get_file_by_id))
+        .route("/api/messages/delete/{id}", delete(self::delete::delete_message_by_id))
 
         .with_state(shared_pool)
 }
@@ -66,7 +63,7 @@ mod get {
 
     use super::*;
     use crate::conversation_messages::MessageTemplate;
-    use crate::server::sql;
+    use crate::server::{clean_old_messages, sql, UPLOAD_DIR};
     use crate::todo::{EditTemplate, IndexTemplate, TitleTemplate};
 
     pub async fn index(
@@ -417,6 +414,7 @@ mod get {
         if auth_session.user.is_none() {
             return StatusCode::FORBIDDEN.into_response();
         }
+        clean_old_messages(State(pool.clone())).await;
         let conversation_messages = sql::select_messages(State(pool), 20, 0).await;
         let template = MessageTemplate {
             messages: messages.into_iter().collect(),
@@ -437,6 +435,7 @@ mod get {
         if auth_session.user.is_none() {
             return StatusCode::FORBIDDEN.into_response();
         }
+        clean_old_messages(State(pool.clone())).await;
         Json(sql::select_messages(State(pool), 100, 0).await).into_response()
     }
 
@@ -444,7 +443,6 @@ mod get {
         auth_session: AuthSession,
         State(pool): State<Arc<SqlitePool>>,
         Path(id): Path<u32>,
-        upload_dir: Arc<String>,
     ) -> impl IntoResponse {
         if auth_session.user.is_none() {
             return StatusCode::FORBIDDEN.into_response();
@@ -456,7 +454,11 @@ mod get {
             return StatusCode::NOT_FOUND.into_response();
         };
 
-        let path = std::path::PathBuf::from(upload_dir.as_ref()).join(stored_name);
+        let Some(upload_dir) = UPLOAD_DIR.get() else {
+            tracing::info!("upload_dir should be set");
+            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+        };
+        let path = std::path::PathBuf::from(upload_dir).join(stored_name);
         let exists = path.exists();
         tracing::info!(
             "requested file {stored_name:?} -> {filename:?}, fullname {path}, exists {exists}",
@@ -513,7 +515,7 @@ mod post {
     use super::*;
     use crate::{
         conversation_messages::{ConversationMessage, MessageKind},
-        server::{sql, CreateTextMessage},
+        server::{sql, CreateTextMessage, UPLOAD_DIR},
     };
 
     pub async fn post_text(
@@ -604,7 +606,6 @@ mod post {
         auth_session: AuthSession,
         State(pool): State<Arc<SqlitePool>>,
         mut multipart: Multipart,
-        upload_dir: Arc<String>,
     ) -> Result<StatusCode, StatusCode> {
         if auth_session.user.is_none() {
             return Err(StatusCode::FORBIDDEN);
@@ -682,7 +683,11 @@ mod post {
             Ok(rowid) => {
                 tracing::info!("Message created with id {rowid}");
                 if let Some(stored_name) = &message.stored_name {
-                    let path = std::path::PathBuf::from(upload_dir.as_ref()).join(stored_name);
+                    let Some(upload_dir) = UPLOAD_DIR.get() else {
+                        tracing::info!("upload_dir should be set");
+                        return Err(StatusCode::INTERNAL_SERVER_ERROR);
+                    };
+                    let path = std::path::PathBuf::from(upload_dir).join(stored_name);
                     tracing::info!("Writing file in {path:?}");
 
                     tokio::fs::write(&path, data).await.map_err(|error| {
@@ -702,7 +707,7 @@ mod post {
 
 mod delete {
     use super::*;
-    use crate::server::sql;
+    use crate::server::{sql, UPLOAD_DIR};
 
     pub async fn delete_todo_by_id(
         auth_session: AuthSession,
@@ -728,7 +733,6 @@ mod delete {
         auth_session: AuthSession,
         State(pool): State<Arc<SqlitePool>>,
         Path(id): Path<i64>,
-        upload_dir: Arc<String>,
     ) -> Result<StatusCode, StatusCode> {
         if auth_session.user.is_none() {
             return Err(StatusCode::FORBIDDEN);
@@ -738,19 +742,10 @@ mod delete {
             tracing::info!("Couldn't delete message {id}");
             return Err(StatusCode::INTERNAL_SERVER_ERROR);
         };
-        if message.is_file() {
-            if let Some(filename) = message.stored_name {
-                let path = std::path::PathBuf::from(upload_dir.as_str()).join(filename);
-                if tokio::fs::remove_file(&path).await.is_err() {
-                    tracing::info!(
-                        "Couldn't delete associated file {path} for message {id}",
-                        path = path.display()
-                    );
-                }
-            } else {
-                tracing::info!("Message {id} is file but has no stored_name");
-            }
-        }
+        let Some(upload_dir) = UPLOAD_DIR.get() else {
+            return Err(StatusCode::INTERNAL_SERVER_ERROR);
+        };
+        message.delete_file(upload_dir).await;
         let result = sql::delete_message_by_id(State(pool), id).await;
         tracing::info!("delete_message_by_id: {result:?}");
 
